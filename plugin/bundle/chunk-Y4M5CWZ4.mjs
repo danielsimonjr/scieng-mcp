@@ -1,26 +1,27 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  SVG_PAGE_POLICY,
   mermaidPageHtml,
   svgPageHtml
-} from "./chunk-OCWU55SS.mjs";
+} from "./chunk-Z3AOFCQQ.mjs";
 import {
   MERMAID_CDN_URL,
   MERMAID_FILE,
   MERMAID_SHA256
-} from "./chunk-UDEV2G2S.mjs";
+} from "./chunk-WKEI7PO3.mjs";
 import {
   renderHtmlPage
-} from "./chunk-2WUEJW2H.mjs";
+} from "./chunk-SR2U54JD.mjs";
+import {
+  readAsset
+} from "./chunk-KPDW6C6B.mjs";
 import {
   blockedWarnings,
   browserPathOf
-} from "./chunk-UPVXRGH6.mjs";
-import {
-  readAsset
-} from "./chunk-SUGXCK3Q.mjs";
+} from "./chunk-24YWW4HU.mjs";
 import {
   RenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mermaid/browser.js
 import { createHash } from "node:crypto";
@@ -32,17 +33,26 @@ async function drawMermaidInBrowser(source, format, settings, scale = 1) {
     html: mermaidPageHtml(source, MERMAID_CDN_URL),
     browser,
     timeoutMs: settings.timeoutMs,
+    profileRemoveMs: settings.profileRemoveMs,
     pinned: pinnedMermaid(settings.assetsUrl),
     awaitDone: true
   };
   const request = format === "png" ? { ...base, format: "png", width: 0, height: 0, scale } : format === "pdf" ? { ...base, format: "pdf" } : { ...base, format: "svg" };
   const out = await renderHtmlPage(request);
-  return { bytes: out.bytes, warnings: blockedWarnings(out.blocked), backend: MERMAID_BROWSER_BACKEND };
+  return { bytes: out.bytes, warnings: blockedWarnings(out.blocked, out.blockedCount), backend: MERMAID_BROWSER_BACKEND };
 }
 async function drawSvgToPdf(svg, settings) {
   const browser = browserPathOf(settings.browser);
-  const out = await renderHtmlPage({ html: svgPageHtml(svg), format: "pdf", browser, timeoutMs: settings.timeoutMs });
-  return { bytes: out.bytes, warnings: blockedWarnings(out.blocked) };
+  const out = await renderHtmlPage({
+    html: svgPageHtml(svg),
+    policy: SVG_PAGE_POLICY,
+    fitToDiagram: true,
+    format: "pdf",
+    browser,
+    timeoutMs: settings.timeoutMs,
+    profileRemoveMs: settings.profileRemoveMs
+  });
+  return { bytes: out.bytes, warnings: blockedWarnings(out.blocked, out.blockedCount) };
 }
 function pinnedMermaid(assetsUrl) {
   const bytes = readAsset(assetsUrl, MERMAID_FILE);

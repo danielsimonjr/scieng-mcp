@@ -1,11 +1,13 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
   DEFAULT_COLOUR,
+  assertFinite,
+  materialName,
   triangleGroups
-} from "./chunk-JV7ODNEK.mjs";
+} from "./chunk-HH24FQLZ.mjs";
 import {
   RenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/threemf.js
 var XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
@@ -40,6 +42,22 @@ function displayColor(colour) {
   return `#${hex.join("")}FF`;
 }
 var coordinate = (value) => String(Number(value.toPrecision(7)));
+function weldedVertices(p) {
+  const vertices = [];
+  const slotByText = /* @__PURE__ */ new Map();
+  const slotOf = [];
+  for (let i = 0; i + 2 < p.length; i += 3) {
+    const text = `<vertex x="${coordinate(p[i])}" y="${coordinate(p[i + 1])}" z="${coordinate(p[i + 2])}"/>`;
+    let slot = slotByText.get(text);
+    if (slot === void 0) {
+      slot = vertices.length;
+      slotByText.set(text, slot);
+      vertices.push(text);
+    }
+    slotOf.push(slot);
+  }
+  return { vertices, slotOf };
+}
 function modelXml(meshes) {
   const bases = [];
   const baseOf = /* @__PURE__ */ new Map();
@@ -51,26 +69,22 @@ function modelXml(meshes) {
     if (triangles === 0)
       continue;
     const keyOf = new Array(triangles);
-    for (const [key, list] of triangleGroups(mesh)) {
-      for (const t of list)
-        keyOf[t] = key;
-      if (!baseOf.has(key)) {
-        baseOf.set(key, bases.length);
-        const colour = key === "default" ? DEFAULT_COLOUR : key.split(",").map(Number);
-        const name = key === "default" ? "default" : `face ${key}`;
-        bases.push(`<base name="${name}" displaycolor="${displayColor(colour)}"/>`);
+    for (const group of triangleGroups(mesh)) {
+      for (const t of group.triangles)
+        keyOf[t] = group.key;
+      if (!baseOf.has(group.key)) {
+        baseOf.set(group.key, bases.length);
+        bases.push(`<base name="${escapeXml(materialName(group))}" displaycolor="${displayColor(group.colour ?? DEFAULT_COLOUR)}"/>`);
       }
     }
     const p = mesh.positions;
-    const vertices = [];
-    for (let i = 0; i + 2 < p.length; i += 3) {
-      vertices.push(`<vertex x="${coordinate(p[i])}" y="${coordinate(p[i + 1])}" z="${coordinate(p[i + 2])}"/>`);
-    }
+    assertFinite("3mf", `mesh "${mesh.name}" positions`, p);
+    const { vertices, slotOf } = weldedVertices(p);
     const ix = mesh.indices;
     const faces = [];
     for (let t = 0; t < triangles; t++) {
       const v = 3 * t;
-      faces.push(`<triangle v1="${ix[v]}" v2="${ix[v + 1]}" v3="${ix[v + 2]}" pid="1" p1="${baseOf.get(keyOf[t])}"/>`);
+      faces.push(`<triangle v1="${slotOf[ix[v]]}" v2="${slotOf[ix[v + 1]]}" v3="${slotOf[ix[v + 2]]}" pid="1" p1="${baseOf.get(keyOf[t])}"/>`);
     }
     const id = nextId++;
     objects.push(`<object id="${id}" type="model" name="${escapeXml(mesh.name)}" pid="1" pindex="${baseOf.get(keyOf[0])}"><mesh><vertices>${vertices.join("")}</vertices><triangles>${faces.join("")}</triangles></mesh></object>`);
@@ -85,6 +99,16 @@ function threemfByteLength(meshes) {
   for (const mesh of meshes) {
     total += BOUND.mesh + BOUND.nameUnit * mesh.name.length + BOUND.vertex * (mesh.positions.length / 3) + BOUND.triangle * (mesh.indices.length / 3);
     total += BOUND.colour * (mesh.faces.length + 1);
+    const named = /* @__PURE__ */ new Set();
+    for (const face of mesh.faces) {
+      if (face.name === void 0)
+        continue;
+      const key = JSON.stringify([face.color, face.name]);
+      if (named.has(key))
+        continue;
+      named.add(key);
+      total += BOUND.nameUnit * face.name.length;
+    }
   }
   return total;
 }

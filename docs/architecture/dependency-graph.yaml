@@ -2,9 +2,9 @@ metadata:
   name: scieng-mcp
   schemaVersion: 2.0.0
   language: typescript
-  totalFiles: 33
+  totalFiles: 35
   totalModules: 3
-  totalExports: 96
+  totalExports: 113
 modules:
   src:
     plugin/skills/scieng/engineering-patterns.ts:
@@ -92,11 +92,44 @@ modules:
     src/engine-config.ts:
       externalDependencies:
         - '@danielsimonjr/sciengjs'
-      nodeDependencies: []
+      nodeDependencies:
+        - node:module
       internalDependencies: []
       exports:
+        - engineVersion
         - bundledEngineConfig
         - engineConfig
+    src/engine-options.ts:
+      externalDependencies:
+        - '@danielsimonjr/sciengjs'
+        - zod
+      nodeDependencies: []
+      internalDependencies:
+        - file: src/render-mermaid.ts
+          imports:
+            - MERMAID_FORMATS
+          typeOnly: false
+        - file: src/render-latex.ts
+          imports:
+            - LATEX_FORMATS
+          typeOnly: false
+      exports:
+        - JsonSchema
+        - ToolOptions
+        - TOOL_OPTIONS
+        - NON_OPTION_ARGS
+        - mergeSpecs
+        - specSchema
+        - RENDER_OPTIONS_SCHEMA
+        - RENDER_OPTIONS
+        - parseRenderOptions
+        - toolOptionProperties
+        - toolOptionValidators
+        - engineOptionsOf
+        - RouteAccess
+        - routeAccess
+        - RouteWithAccess
+        - withRouteAccess
     src/index.ts:
       externalDependencies:
         - '@modelcontextprotocol/server'
@@ -146,13 +179,9 @@ modules:
         - '@danielsimonjr/sciengjs'
       nodeDependencies: []
       internalDependencies:
-        - file: src/render-lib.ts
+        - file: src/render-any.ts
           imports:
-            - writeOutput
-          typeOnly: false
-        - file: src/engine-config.ts
-          imports:
-            - engineConfig
+            - renderAny
           typeOnly: false
       exports:
         - renderDotSource
@@ -234,13 +263,9 @@ modules:
         - '@danielsimonjr/sciengjs'
       nodeDependencies: []
       internalDependencies:
-        - file: src/render-lib.ts
+        - file: src/render-any.ts
           imports:
-            - writeOutput
-          typeOnly: false
-        - file: src/engine-config.ts
-          imports:
-            - engineConfig
+            - renderAny
           typeOnly: false
       exports:
         - MERMAID_FORMATS
@@ -277,6 +302,16 @@ modules:
         - file: src/engine-config.ts
           imports:
             - engineConfig
+            - engineVersion
+          typeOnly: false
+        - file: src/engine-options.ts
+          imports:
+            - RENDER_OPTIONS
+            - RENDER_OPTIONS_SCHEMA
+            - toolOptionProperties
+            - toolOptionValidators
+            - engineOptionsOf
+            - withRouteAccess
           typeOnly: false
         - file: src/render-latex.ts
           imports:
@@ -362,6 +397,36 @@ modules:
           imports:
             - bundledEngineConfig
             - engineConfig
+          typeOnly: false
+      exports: []
+    test/engine-surface.test.ts:
+      externalDependencies:
+        - '@danielsimonjr/sciengjs'
+      nodeDependencies:
+        - node:assert/strict
+        - node:fs
+        - node:module
+        - node:os
+        - node:path
+        - node:test
+      internalDependencies:
+        - file: src/tools.ts
+          imports:
+            - TOOLS
+            - makeHandlers
+          typeOnly: false
+        - file: src/engine-config.ts
+          imports:
+            - engineConfig
+            - engineVersion
+          typeOnly: false
+        - file: src/engine-options.ts
+          imports:
+            - NON_OPTION_ARGS
+            - TOOL_OPTIONS
+            - RENDER_OPTIONS_SCHEMA
+            - parseRenderOptions
+            - routeAccess
           typeOnly: false
       exports: []
     test/html-to-markdown.test.ts:
@@ -566,13 +631,13 @@ modules:
           typeOnly: false
       exports: []
 statistics:
-  totalTypeScriptFiles: 33
-  totalSourceFiles: 33
+  totalTypeScriptFiles: 35
+  totalSourceFiles: 35
   totalModules: 3
-  totalLinesOfCode: 5137
-  totalExports: 96
+  totalLinesOfCode: 5594
+  totalExports: 113
   entryRoots: 1
-  reachableFiles: 11
+  reachableFiles: 12
   dormantFiles: 3
   orphanedFiles: 3
   testOnlyFiles: 0
@@ -580,23 +645,23 @@ statistics:
   typeOnlyCircularDeps: 0
   totalTypeOnlyImports: 0
   noImporterFileCount: 3
-  unusedExportsCount: 56
+  unusedExportsCount: 62
   circularDepsTruncated: false
   runtimeCyclicComponents: 0
   typeOnlyCyclicComponents: 0
   runtimeFilesInCycles: 0
   typeOnlyFilesInCycles: 0
   totalClasses: 12
-  totalInterfaces: 10
-  totalFunctions: 27
+  totalInterfaces: 12
+  totalFunctions: 36
   totalTypeGuards: 0
   totalEnums: 0
-  totalConstants: 11
+  totalConstants: 15
   totalReExports: 0
 reachability:
   roots:
     - src/index.ts
-  reachableCount: 11
+  reachableCount: 12
   dormantCount: 3
   orphaned:
     - plugin/skills/scieng/engineering-patterns.ts

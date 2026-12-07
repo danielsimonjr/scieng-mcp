@@ -1,5 +1,8 @@
 # TODO
 
+- [x] SciengJS#151: expose the typed engine options and the routes of `Capability.routes` (sciengjs 1.1.0). Tool schemas read `OPTION_TABLE`. Each route maps to a tool. A guard test fails when the engine adds an option or a route that no tool exposes.
+- 2026-12-07 five-axis (SciengJS#151, typed engine options and routes, sciengjs 1.1.0). Speed: no render path was timed. The JSON of the tool list grows from 8,632 to 12,649 bytes (the option schemas), and the bundle grows from 33,158,732 to 33,426,260 bytes. Stability: the suite passes 214 of 218 tests with 4 skipped on Windows. The baseline before the new tests was 206 of 210 with 4 skipped. Reliability: `test/engine-surface.test.ts` fails when the engine adds a route or an option that no tool exposes. `scripts/bundle.mjs` builds again with manifold-3d 3.5.5. Security: not changed. Maintainability: the engine table is the one source of option names, kinds and ranges, and `src/` holds no copy. Left: check 3 holds per tool, not per pair. The `render` schema lists the union of the options of all pairs, and the engine refuses an option that the pair does not list. `render_latex` still drops `scale` and `dpi` for svg and pdf with a warning, while `render_mermaid` and `render_dot` pass the option on, and the engine refuses it with `E_INPUT`.
+
 - Consider a `render_wavedrom` SVG tool (currently `wavedrom` is only
   supported as a `render_html` block type, not a standalone renderer).
 - Align `RENDERERS.md`/`SCIENG.md` hand-authoring templates with the

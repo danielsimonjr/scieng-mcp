@@ -1,7 +1,7 @@
 {
   "metadata": {
     "name": "scieng-mcp",
-    "version": "1.0.7",
+    "version": "1.0.9",
     "schemaVersion": "2.0.0",
     "language": "typescript"
   },
@@ -190,7 +190,7 @@
     },
     "root": {
       "src/engine-config.ts": {
-        "description": "Returns the engine config that reads the assets from the folder beside the given module.",
+        "description": "Returns the version of the sciengjs engine that the adapter runs.",
         "externalDependencies": [
           {
             "package": "@danielsimonjr/sciengjs",
@@ -199,16 +199,99 @@
             ]
           }
         ],
-        "nodeDependencies": [],
+        "nodeDependencies": [
+          {
+            "module": "module",
+            "imports": [
+              "createRequire"
+            ]
+          }
+        ],
         "internalDependencies": [],
         "workspaceDependencies": [],
         "exports": [
+          "engineVersion",
           "bundledEngineConfig",
           "engineConfig"
         ],
         "functions": [
+          "engineVersion",
           "bundledEngineConfig",
           "engineConfig"
+        ]
+      },
+      "src/engine-options.ts": {
+        "description": "The dedicated tools that take engine options, and the map from their arguments to the engine option names.",
+        "externalDependencies": [
+          {
+            "package": "zod",
+            "imports": [
+              "z"
+            ]
+          },
+          {
+            "package": "@danielsimonjr/sciengjs",
+            "imports": [
+              "OPTION_TABLE",
+              "Capability",
+              "CapabilityRoute",
+              "InputType",
+              "NumberSpec",
+              "OptionSpec",
+              "OutputFormat",
+              "PairKey"
+            ]
+          }
+        ],
+        "nodeDependencies": [],
+        "internalDependencies": [
+          {
+            "file": "./render-mermaid.ts",
+            "imports": [
+              "MERMAID_FORMATS"
+            ]
+          },
+          {
+            "file": "./render-latex.ts",
+            "imports": [
+              "LATEX_FORMATS"
+            ]
+          }
+        ],
+        "workspaceDependencies": [],
+        "exports": [
+          "TOOL_OPTIONS",
+          "NON_OPTION_ARGS",
+          "mergeSpecs",
+          "specSchema",
+          "RENDER_OPTIONS_SCHEMA",
+          "RENDER_OPTIONS",
+          "parseRenderOptions",
+          "toolOptionProperties",
+          "toolOptionValidators",
+          "engineOptionsOf",
+          "routeAccess",
+          "withRouteAccess"
+        ],
+        "interfaces": [
+          "ToolOptions",
+          "RouteAccess"
+        ],
+        "functions": [
+          "mergeSpecs",
+          "specSchema",
+          "parseRenderOptions",
+          "toolOptionProperties",
+          "toolOptionValidators",
+          "engineOptionsOf",
+          "routeAccess",
+          "withRouteAccess"
+        ],
+        "constants": [
+          "TOOL_OPTIONS",
+          "NON_OPTION_ARGS",
+          "RENDER_OPTIONS_SCHEMA",
+          "RENDER_OPTIONS"
         ]
       },
       "src/ooxml-edit.ts": {
@@ -292,22 +375,16 @@
           {
             "package": "@danielsimonjr/sciengjs",
             "imports": [
-              "render"
+              "RenderOptions"
             ]
           }
         ],
         "nodeDependencies": [],
         "internalDependencies": [
           {
-            "file": "./render-lib.ts",
+            "file": "./render-any.ts",
             "imports": [
-              "writeOutput"
-            ]
-          },
-          {
-            "file": "./engine-config.ts",
-            "imports": [
-              "engineConfig"
+              "renderAny"
             ]
           }
         ],
@@ -521,22 +598,16 @@
           {
             "package": "@danielsimonjr/sciengjs",
             "imports": [
-              "render"
+              "RenderOptions"
             ]
           }
         ],
         "nodeDependencies": [],
         "internalDependencies": [
           {
-            "file": "./render-lib.ts",
+            "file": "./render-any.ts",
             "imports": [
-              "writeOutput"
-            ]
-          },
-          {
-            "file": "./engine-config.ts",
-            "imports": [
-              "engineConfig"
+              "renderAny"
             ]
           }
         ],
@@ -613,7 +684,19 @@
           {
             "file": "./engine-config.ts",
             "imports": [
-              "engineConfig"
+              "engineConfig",
+              "engineVersion"
+            ]
+          },
+          {
+            "file": "./engine-options.ts",
+            "imports": [
+              "RENDER_OPTIONS",
+              "RENDER_OPTIONS_SCHEMA",
+              "toolOptionProperties",
+              "toolOptionValidators",
+              "engineOptionsOf",
+              "withRouteAccess"
             ]
           },
           {
@@ -717,6 +800,7 @@
       "name": "Root",
       "files": [
         "src/engine-config.ts",
+        "src/engine-options.ts",
         "src/ooxml-edit.ts",
         "src/render-any.ts",
         "src/render-dot.ts",

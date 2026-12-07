@@ -1,12 +1,16 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
   WALL_SECTIONS,
+  assertFinite,
   measureCad,
   readCadRequest
-} from "../chunk-JV7ODNEK.mjs";
+} from "../chunk-HH24FQLZ.mjs";
+import "../chunk-CW455UDL.mjs";
+import "../chunk-3W6A7DA5.mjs";
+import "../chunk-24YWW4HU.mjs";
 import {
   RenderError
-} from "../chunk-WYJQ7P44.mjs";
+} from "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/dfm.js
@@ -32,10 +36,17 @@ function supportArea(positions, triangles, minZ, overhang) {
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
     const length = Math.hypot(nx, ny, nz);
-    if (length > 0 && nz / length < limit)
+    if (length > 0 && nz / length < limit - normalTolerance(positions, a, b, c, ux, uy, uz, vx, vy, vz, length))
       total += length / 2;
   }
   return total;
+}
+var FLOAT32_ROUNDING = 2 ** -24;
+function normalTolerance(p, a, b, c, ux, uy, uz, vx, vy, vz, length) {
+  let largest = 0;
+  for (const i of [a, b, c])
+    largest = Math.max(largest, Math.abs(p[i]), Math.abs(p[i + 1]), Math.abs(p[i + 2]));
+  return 8 * FLOAT32_ROUNDING * largest * (Math.hypot(ux, uy, uz) + Math.hypot(vx, vy, vz)) / length;
 }
 function fixed(value) {
   const rounded = Number(value.toFixed(3));
@@ -96,11 +107,23 @@ function readDfmOptions(options) {
   }
   return { overhang, minWall, minGap };
 }
-async function render(request) {
+function assertMeasuresFinite(measures) {
+  assertFinite("md", "the bounding box minimum", measures.min);
+  assertFinite("md", "the bounding box maximum", measures.max);
+  assertFinite("md", "the volume and the area", [measures.volume, measures.area]);
+  assertFinite("md", "the vertex positions", measures.positions, true);
+  for (const [name, list] of [["thin sections", measures.thin], ["narrow sections", measures.narrow]]) {
+    list.forEach((section, i) => assertFinite("md", `${name}[${i}]`, [section.at, section.area]));
+  }
+}
+async function render(request, deps = {}) {
   const options = readDfmOptions(request.options);
-  const measures = await measureCad(readCadRequest(request), request.settings.maxCadFacets, options.minWall, options.minGap);
+  const measure = deps.measure ?? measureCad;
+  const measures = await measure(readCadRequest(request), request.settings.maxCadFacets, options.minWall, options.minGap);
+  assertMeasuresFinite(measures);
   return { bytes: writeDfmReport(measures, options) };
 }
 export {
+  assertMeasuresFinite,
   render
 };

@@ -129,6 +129,11 @@ test("render_dot and capabilities run from the built bundle, offline, with no no
     const caps = await callTool(s, 2, "capabilities", {});
     const dotSvg = caps.capabilities.find((c: { type: string; format: string }) => c.type === "dot" && c.format === "svg");
     assert.equal(dotSvg?.ready, true, "dot to svg is not ready in the bundle");
+    // The bundle holds the engine version that the build read, and the routes with the tools that reach them.
+    const engineMeta = JSON.parse(readFileSync(join(PACKAGE_ASSETS, "..", "package.json"), "utf-8")) as { version: string };
+    assert.equal(caps.engine_version, engineMeta.version, "the bundle reports another engine version than the package it bundles");
+    const htmlMd = caps.capabilities.find((c: { type: string; format: string }) => c.type === "html" && c.format === "md");
+    assert.deepEqual(htmlMd?.routes?.find((r: { route: string }) => r.route === "browser")?.via, { tool: "html_to_markdown", argument: "browser" });
 
     const svgPath = join(dir, "g.svg");
     await callTool(s, 3, "render_dot", { source: "digraph { a -> b }", output_path: svgPath });

@@ -1,10 +1,66 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
-  checkAssetsUrl
-} from "./chunk-SUGXCK3Q.mjs";
+  inRange
+} from "./chunk-24YWW4HU.mjs";
+import {
+  MAX_TIMER_MS
+} from "./chunk-GV4YAMIC.mjs";
 import {
   RenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
+
+// node_modules/@danielsimonjr/sciengjs/dist/assets.js
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+var BUNDLED_FONT_FILE = "fonts/LiberationSerif-Regular.ttf";
+var RESVG_WASM_FILE = "index_bg.wasm";
+function checkAssetsUrl(value, label) {
+  if (typeof value !== "string") {
+    throw new RenderError("E_CONFIG", label + " must be a string holding a file: URL, but got " + typeof value);
+  }
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new RenderError("E_CONFIG", label + " is not a valid URL: " + JSON.stringify(value));
+  }
+  if (url.protocol !== "file:") {
+    throw new RenderError("E_CONFIG", label + " must be a file: URL, but got protocol " + url.protocol);
+  }
+  if (url.hostname !== "") {
+    throw new RenderError("E_CONFIG", label + " must be a file: URL with no host or with the host localhost: " + JSON.stringify(value));
+  }
+  if (/[?#]/.test(value)) {
+    throw new RenderError("E_CONFIG", label + " must be a folder URL with no query and no fragment: " + JSON.stringify(value));
+  }
+  if (/%2F|%5C/i.test(url.pathname)) {
+    throw new RenderError("E_CONFIG", label + " must not hold an encoded slash or backslash in its path: " + JSON.stringify(value));
+  }
+  if (!url.pathname.endsWith("/"))
+    url.pathname += "/";
+  return url.href;
+}
+function assetFile(assetsUrl, file) {
+  const base = checkAssetsUrl(assetsUrl, "assetsUrl");
+  try {
+    return fileURLToPath(new URL(file, base));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new RenderError("E_CONFIG", "assetsUrl cannot be opened as a folder on this system: " + JSON.stringify(assetsUrl) + ": " + message);
+  }
+}
+function bundledFontPathIn(assetsUrl) {
+  return assetFile(assetsUrl, BUNDLED_FONT_FILE);
+}
+function readAsset(assetsUrl, file) {
+  const path2 = assetFile(assetsUrl, file);
+  try {
+    return readFileSync(path2);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    throw new RenderError("E_STAGE_MISSING", file + " cannot be read: " + path2 + ": " + message);
+  }
+}
 
 // node_modules/@danielsimonjr/sciengjs/dist/config.js
 import { homedir as osHomedir } from "node:os";
@@ -12,7 +68,7 @@ import { readFile as fsReadFile } from "node:fs/promises";
 import path from "node:path";
 
 // node_modules/@danielsimonjr/sciengjs/dist/version.js
-var ENGINE_VERSION = "1.0.8";
+var ENGINE_VERSION = "1.1.0";
 
 // node_modules/@danielsimonjr/sciengjs/dist/config.js
 var DEFAULT_ASSETS_URL = new URL("../assets/", import.meta.url).href;
@@ -28,27 +84,29 @@ var ENV = {
   assetsUrl: "SCIENG_ASSETS_URL",
   rasterFont: "SCIENG_RASTER_FONT",
   imageTimeoutMs: "SCIENG_IMAGE_TIMEOUT_MS",
+  profileRemoveMs: "SCIENG_PROFILE_REMOVE_MS",
   maxImageBytes: "SCIENG_MAX_IMAGE_BYTES",
   maxCadNodes: "SCIENG_MAX_CAD_NODES",
-  maxCadFacets: "SCIENG_MAX_CAD_FACETS"
+  maxCadFacets: "SCIENG_MAX_CAD_FACETS",
+  maxChemChars: "SCIENG_MAX_CHEM_CHARS",
+  maxMathChars: "SCIENG_MAX_MATH_CHARS",
+  maxDrawingFacets: "SCIENG_MAX_DRAWING_FACETS"
 };
 var RELEASE_URL_BASE = "https://github.com/danielsimonjr/sciengjs/releases/download";
 var NETWORK_POLICIES = ["none", "tex-bundles", "tex-bundles,images"];
 var CONFIG_FILE_NAME = "config.json";
 var APP_FOLDER = "scieng";
-function configBaseDir(d) {
+var BASE_DIRS = {
+  config: { windowsVar: "APPDATA", macOs: ["Library", "Application Support"], xdgVar: "XDG_CONFIG_HOME", xdgFallback: ".config" },
+  cache: { windowsVar: "LOCALAPPDATA", macOs: ["Library", "Caches"], xdgVar: "XDG_CACHE_HOME", xdgFallback: ".cache" }
+};
+function platformBaseDir(d, kind) {
+  const rule = BASE_DIRS[kind];
   if (d.platform === "win32")
-    return requireVar(d.env, "APPDATA", "Windows");
+    return requireVar(d.env, rule.windowsVar, "Windows");
   if (d.platform === "darwin")
-    return path.posix.join(d.homedir, "Library", "Application Support");
-  return nonEmpty(d.env.XDG_CONFIG_HOME) ?? path.posix.join(d.homedir, ".config");
-}
-function cacheBaseDir(d) {
-  if (d.platform === "win32")
-    return requireVar(d.env, "LOCALAPPDATA", "Windows");
-  if (d.platform === "darwin")
-    return path.posix.join(d.homedir, "Library", "Caches");
-  return nonEmpty(d.env.XDG_CACHE_HOME) ?? path.posix.join(d.homedir, ".cache");
+    return path.posix.join(d.homedir, ...rule.macOs);
+  return nonEmpty(d.env[rule.xdgVar]) ?? path.posix.join(d.homedir, rule.xdgFallback);
 }
 function requireVar(env, name, platform) {
   const value = nonEmpty(env[name]);
@@ -60,24 +118,46 @@ function requireVar(env, name, platform) {
 function nonEmpty(value) {
   return value === void 0 || value === "" ? void 0 : value;
 }
+function defaultTexBundleUrl(engineVersion) {
+  return `${RELEASE_URL_BASE}/v${engineVersion}/`;
+}
+var DEFAULT_PROFILE_REMOVE_MS = 15e3;
 function defaults(engineVersion) {
   return {
-    texBundleUrl: `${RELEASE_URL_BASE}/v${engineVersion}/`,
+    texBundleUrl: defaultTexBundleUrl(engineVersion),
     timeoutMs: 6e4,
     maxSourceBytes: 10485760,
     maxMemoryMb: 2048,
     allowNetwork: "tex-bundles",
     assetsUrl: DEFAULT_ASSETS_URL,
     imageTimeoutMs: 15e3,
+    profileRemoveMs: DEFAULT_PROFILE_REMOVE_MS,
     maxImageBytes: 10485760,
     maxCadNodes: 1e4,
-    maxCadFacets: 2e6
+    maxCadFacets: 2e6,
+    maxChemChars: 1e3,
+    maxMathChars: 8e3,
+    maxDrawingFacets: 1e5
   };
 }
 function defaultConfigPath(d) {
   const p = d.platform === "win32" ? path.win32 : path.posix;
-  return p.join(configBaseDir(d), APP_FOLDER, CONFIG_FILE_NAME);
+  return p.join(platformBaseDir(d, "config"), APP_FOLDER, CONFIG_FILE_NAME);
 }
+var MIN_MAX_MEMORY_MB = 16;
+var NUMBER_RANGES = {
+  timeoutMs: [1, MAX_TIMER_MS],
+  imageTimeoutMs: [1, MAX_TIMER_MS],
+  profileRemoveMs: [1, MAX_TIMER_MS],
+  maxMemoryMb: [MIN_MAX_MEMORY_MB, Number.MAX_SAFE_INTEGER],
+  maxSourceBytes: [1, Number.MAX_SAFE_INTEGER],
+  maxImageBytes: [1, Number.MAX_SAFE_INTEGER],
+  maxCadNodes: [1, Number.MAX_SAFE_INTEGER],
+  maxCadFacets: [1, Number.MAX_SAFE_INTEGER],
+  maxChemChars: [1, Number.MAX_SAFE_INTEGER],
+  maxMathChars: [1, Number.MAX_SAFE_INTEGER],
+  maxDrawingFacets: [1, Number.MAX_SAFE_INTEGER]
+};
 function checkValue(key, value, source) {
   const fail = (why) => {
     throw new RenderError("E_CONFIG", `${source}: ${key} ${why}`);
@@ -94,13 +174,19 @@ function checkValue(key, value, source) {
     case "maxSourceBytes":
     case "maxMemoryMb":
     case "imageTimeoutMs":
+    case "profileRemoveMs":
     case "maxImageBytes":
     case "maxCadNodes":
     case "maxCadFacets":
-      if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-        return fail("must be a positive integer");
+    case "maxChemChars":
+    case "maxMathChars":
+    case "maxDrawingFacets": {
+      const [low, high] = NUMBER_RANGES[key];
+      if (!inRange(value, { min: low, max: high, integer: true })) {
+        return fail(`must be a whole number from ${low} to ${high}, got ${String(value)}`);
       }
       return value;
+    }
     case "allowNetwork":
       if (typeof value !== "string" || !NETWORK_POLICIES.includes(value)) {
         return fail(`must be one of ${NETWORK_POLICIES.join(", ")}`);
@@ -110,9 +196,8 @@ function checkValue(key, value, source) {
       return checkAssetsUrl(value, `${source}: ${key}`);
   }
 }
-var NUMBER_KEYS = ["timeoutMs", "maxSourceBytes", "maxMemoryMb", "imageTimeoutMs", "maxImageBytes", "maxCadNodes", "maxCadFacets"];
 function fromEnvText(key, text, envName) {
-  if (NUMBER_KEYS.includes(key)) {
+  if (key in NUMBER_RANGES) {
     if (!/^\d+$/.test(text)) {
       throw new RenderError("E_CONFIG", `${envName} must be a whole number, got "${text}"`);
     }
@@ -131,9 +216,13 @@ var ENV_KEYS = {
   assetsUrl: ENV.assetsUrl,
   rasterFont: ENV.rasterFont,
   imageTimeoutMs: ENV.imageTimeoutMs,
+  profileRemoveMs: ENV.profileRemoveMs,
   maxImageBytes: ENV.maxImageBytes,
   maxCadNodes: ENV.maxCadNodes,
-  maxCadFacets: ENV.maxCadFacets
+  maxCadFacets: ENV.maxCadFacets,
+  maxChemChars: ENV.maxChemChars,
+  maxMathChars: ENV.maxMathChars,
+  maxDrawingFacets: ENV.maxDrawingFacets
 };
 async function readConfigFile(filePath, explicit, d) {
   let text;
@@ -170,6 +259,13 @@ async function loadConfig(options = {}, deps = {}) {
     engineVersion: ENGINE_VERSION,
     ...deps
   };
+  if (typeof options !== "object" || options === null || Array.isArray(options)) {
+    throw new RenderError("E_CONFIG", "the configuration must be an object");
+  }
+  for (const key of Object.keys(options)) {
+    if (!(key in ENV_KEYS))
+      throw new RenderError("E_CONFIG", `call option: unknown key ${key}`);
+  }
   const explicitPath = nonEmpty(d.env[ENV.configFile]);
   const filePath = explicitPath ?? defaultConfigPath(d);
   const fromFile = await readConfigFile(filePath, explicitPath !== void 0, d);
@@ -193,12 +289,16 @@ async function loadConfig(options = {}, deps = {}) {
   }
   if (resolved.cacheDir === void 0) {
     const p = d.platform === "win32" ? path.win32 : path.posix;
-    resolved.cacheDir = p.join(cacheBaseDir(d), APP_FOLDER);
+    resolved.cacheDir = p.join(platformBaseDir(d, "cache"), APP_FOLDER);
   }
   return resolved;
 }
 
 export {
+  RESVG_WASM_FILE,
+  bundledFontPathIn,
+  readAsset,
   DEFAULT_ASSETS_URL,
+  DEFAULT_PROFILE_REMOVE_MS,
   loadConfig
 };

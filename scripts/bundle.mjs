@@ -15,6 +15,7 @@ const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 // computes: entry.mjs beside index.mjs, and graph/backend-*.mjs below it.
 const engineRoot = dirname(createRequire(import.meta.url).resolve("@danielsimonjr/sciengjs/package.json"));
 const engineDist = join(engineRoot, "dist");
+const engineVersion = JSON.parse(readFileSync(join(engineRoot, "package.json"), "utf8")).version;
 
 // The backends come from the engine's own registry, so the bundle always includes each new backend.
 const { DEFAULT_REGISTRY } = await import(pathToFileURL(join(engineDist, "registry.js")).href);
@@ -54,7 +55,7 @@ await build({
   // Compile-time version: serverInfo was a hardcoded literal, so it reported a stale
   // number no matter what the manifests said - the one version a client can see, lying.
   // __SCIENG_BUNDLED__ makes src/engine-config.ts send the assets folder beside index.mjs.
-  define: { __PKG_VERSION__: JSON.stringify(pkg.version), __SCIENG_BUNDLED__: "true" },
+  define: { __PKG_VERSION__: JSON.stringify(pkg.version), __SCIENG_BUNDLED__: "true", __ENGINE_VERSION__: JSON.stringify(engineVersion) },
   logLevel: "warning",
 });
 
@@ -69,8 +70,9 @@ for (const [from, to] of [["occt-import-js.wasm", "occt-import-js.wasm"], ["lice
 }
 
 // The CAD solid operations read manifold.wasm from the folder of the bundled module too. The Apache-2.0 licence of
-// manifold-3d goes beside it.
-const manifoldDist = dirname(createRequire(join(engineRoot, "package.json")).resolve("manifold-3d"));
+// manifold-3d goes beside it. The package exports only an import condition for its main entry, so a require-style
+// resolve of the bare name fails. The wasm file is an exported subpath, and the licence file is its neighbour.
+const manifoldDist = dirname(createRequire(join(engineRoot, "package.json")).resolve("manifold-3d/manifold.wasm"));
 for (const [from, to] of [["manifold.wasm", "manifold.wasm"], ["LICENSE", "manifold-3d.LICENSE.txt"]]) {
   cpSync(join(manifoldDist, from), join(OUT, to));
 }

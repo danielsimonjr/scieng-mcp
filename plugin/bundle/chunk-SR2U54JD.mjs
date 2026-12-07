@@ -1,15 +1,38 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
-  MAX_DEVICE_PIXELS
-} from "./chunk-UPVXRGH6.mjs";
+  groupHasLiveProcess,
+  reapJob,
+  waitForGroupsGone
+} from "./chunk-6EFT5NS7.mjs";
 import {
-  RenderError
-} from "./chunk-WYJQ7P44.mjs";
+  forgetBrowser,
+  hasProfileRoot,
+  launchBrowser,
+  makeOwnJobFolder,
+  makeProfile,
+  recordBrowser,
+  removeProfile
+} from "./chunk-AR67YSHY.mjs";
+import {
+  DEFAULT_PROFILE_REMOVE_MS
+} from "./chunk-KPDW6C6B.mjs";
+import {
+  MAX_DEVICE_PIXELS,
+  MAX_SIDE
+} from "./chunk-24YWW4HU.mjs";
+import {
+  sleep,
+  startTimer
+} from "./chunk-GV4YAMIC.mjs";
+import {
+  RenderError,
+  withCleanupFailure
+} from "./chunk-JNR7TRZQ.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/browser/render.js
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
-import { join as join2 } from "node:path";
+import { basename, join } from "node:path";
 
 // node_modules/@danielsimonjr/sciengjs/dist/browser/cdp.js
 var SOCKET_CLOSED_MESSAGE = "the DevTools socket closed";
@@ -71,10 +94,10 @@ var CdpConnection = class {
       payload.sessionId = sessionId;
     }
     return new Promise((resolve, reject) => {
-      const timer = deadline === void 0 ? void 0 : setTimeout(() => {
+      const timer = deadline === void 0 ? void 0 : startTimer(() => {
         this.pending.delete(id);
         reject(new RenderError("E_TIMEOUT", `the browser did not answer ${method} in time`));
-      }, Math.max(0, deadline - Date.now()));
+      }, Math.max(0, Math.ceil(deadline - Date.now())));
       this.pending.set(id, { resolve, reject, timer });
       this.socket.send(JSON.stringify(payload));
     });
@@ -150,19 +173,62 @@ function connectCdp(address, deadline, makeSocket = runtimeSocket, context) {
       clearTimeout(timer);
       fn();
     };
-    const timer = setTimeout(() => {
+    const timer = startTimer(() => {
       settle(() => {
         socket.close();
         const waited = ((Date.now() - started) / 1e3).toFixed(1);
         const more = context === void 0 ? "" : `; ${context()}`;
         reject(new RenderError("E_TIMEOUT", `the DevTools socket ${address} did not open in time: it waited ${waited} s${more}`));
       });
-    }, Math.max(0, deadline - Date.now()));
+    }, Math.max(0, Math.ceil(deadline - Date.now())));
     socket.addEventListener("open", () => settle(() => resolve(new CdpConnection(socket))));
     const fail = () => settle(() => reject(new RenderError("E_STAGE_MISSING", `cannot open the DevTools socket ${address}`)));
     socket.addEventListener("error", fail);
     socket.addEventListener("close", fail);
   });
+}
+
+// node_modules/@danielsimonjr/sciengjs/dist/browser/element.js
+var ELEMENT_FINDER = "function (selector) { let found; try { found = this.querySelectorAll(selector); } catch (err) { return { invalid: String(err && err.message ? err.message : err) }; } if (found.length === 0) return { count: 0 }; const box = found[0].getBoundingClientRect(); return { count: found.length, x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height }; }";
+var MAX_REASON_CHARS = 200;
+function isNumber(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+function plainReason(text) {
+  const flat = text.replace(/[\x00-\x1f\x7f-\x9f]/g, " ").replace(new RegExp("\\p{Zl}|\\p{Zp}", "gu"), " ");
+  return flat.length > MAX_REASON_CHARS ? `${flat.slice(0, MAX_REASON_CHARS)}...` : flat;
+}
+function checkElementReport(selector, report, scale) {
+  const quoted = JSON.stringify(selector);
+  if (typeof report !== "object" || report === null) {
+    throw new RenderError("E_INTERNAL", "the page gave no report for the element");
+  }
+  const found = report;
+  if (typeof found.invalid === "string") {
+    throw new RenderError("E_INPUT", `the selector ${quoted} is not a valid CSS selector: ${plainReason(found.invalid)}`);
+  }
+  if (found.count === 0) {
+    throw new RenderError("E_INPUT", `no element matches the selector ${quoted}`);
+  }
+  const { count, x, y, width, height } = found;
+  if (!isNumber(count) || !Number.isInteger(count) || count < 1 || !isNumber(x) || !isNumber(y) || !isNumber(width) || !isNumber(height)) {
+    throw new RenderError("E_INTERNAL", "the page gave a report for the element that has no box");
+  }
+  if (width <= 0 || height <= 0) {
+    throw new RenderError("E_INPUT", `the element for the selector ${quoted} has no size`);
+  }
+  if (x < 0 || y < 0) {
+    throw new RenderError("E_INPUT", `the element for the selector ${quoted} starts outside the page, at x ${x} and y ${y}`);
+  }
+  const clip = { x, y, width: Math.ceil(width), height: Math.ceil(height) };
+  if (clip.width > MAX_SIDE || clip.height > MAX_SIDE) {
+    throw new RenderError("E_LIMIT", `the element for the selector ${quoted} is ${clip.width} by ${clip.height} CSS pixels; a side must not be more than ${MAX_SIDE}`);
+  }
+  if (clip.width * scale * (clip.height * scale) > MAX_DEVICE_PIXELS) {
+    throw new RenderError("E_LIMIT", `the png of the element for the selector ${quoted} must not have more than ${MAX_DEVICE_PIXELS} device pixels; the element is ${clip.width} by ${clip.height} CSS pixels at scale ${scale}`);
+  }
+  const warnings = count > 1 ? [`the selector ${quoted} matches ${count} elements; the png shows the first one`] : [];
+  return { clip, warnings };
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/browser/flags.js
@@ -183,7 +249,11 @@ function forcedBrowserFlags(input) {
     `--proxy-server=http://127.0.0.1:${input.proxyPort}`,
     "--proxy-bypass-list=<-loopback>",
     "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+    // WebRTC sends no UDP datagram. The tested build reads the first name; an older build reads the second.
+    "--webrtc-ip-handling-policy=disable_non_proxied_udp",
     "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+    // No QUIC: no HTTP/3 and no WebTransport session uses UDP.
+    "--disable-quic",
     // The browser makes no request of its own: no background service, no component update, no sync, no ping.
     "--disable-background-networking",
     "--disable-component-update",
@@ -193,31 +263,6 @@ function forcedBrowserFlags(input) {
     // Linux containers often have a small /dev/shm. The browser then writes its shared memory to the temp folder.
     "--disable-dev-shm-usage"
   ];
-}
-
-// node_modules/@danielsimonjr/sciengjs/dist/browser/profile.js
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-var PROFILE_PREFIX = "sciengjs-browser-";
-var HOLD_CODES = /* @__PURE__ */ new Set(["EBUSY", "EPERM", "ENOTEMPTY"]);
-var RETRY_MS = 250;
-function makeProfile() {
-  return mkdtempSync(join(tmpdir(), PROFILE_PREFIX));
-}
-async function removeProfile(profile, deadline) {
-  for (; ; ) {
-    try {
-      rmSync(profile, { recursive: true, force: true });
-      return;
-    } catch (err) {
-      const code = err.code;
-      if (code === void 0 || !HOLD_CODES.has(code) || Date.now() >= deadline) {
-        throw new RenderError("E_INTERNAL", `cannot remove the browser profile ${profile}: ${err.message}`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-    }
-  }
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/browser/proxy.js
@@ -276,6 +321,8 @@ function closeServer(server, sockets) {
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/browser/render.js
+var MAX_BLOCKED_URLS = 1e3;
+var MAX_BLOCKED_URL_CHARS = 2048;
 var PAGE_URL = "http://sciengjs-page.invalid/";
 var FAVICON_URL = "http://sciengjs-page.invalid/favicon.ico";
 var PAGE_SHARE = 0.8;
@@ -283,7 +330,6 @@ var POLL_MS = 100;
 var PORT_FILE = "DevToolsActivePort";
 var HELD_READ_CODES = /* @__PURE__ */ new Set(["EBUSY", "EPERM", "ENOENT"]);
 var IS_WINDOWS = process.platform === "win32";
-var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function watchChild(child, browser) {
   const state = { browser, exited: false, code: null, signal: null };
   child.once("error", (err) => {
@@ -297,7 +343,7 @@ function watchChild(child, browser) {
   return state;
 }
 async function waitForBrowser(profile, state, deadline) {
-  const file = join2(profile, PORT_FILE);
+  const file = join(profile, PORT_FILE);
   for (; ; ) {
     if (state.error !== void 0) {
       throw new RenderError("E_STAGE_MISSING", `cannot start the browser at ${state.browser}: ${state.error.message}`);
@@ -326,7 +372,7 @@ async function waitForBrowser(profile, state, deadline) {
 async function withDeadline(work, deadline, message) {
   let timer;
   const expired = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new RenderError("E_TIMEOUT", typeof message === "string" ? message : message())), Math.max(0, deadline - Date.now()));
+    timer = startTimer(() => reject(new RenderError("E_TIMEOUT", typeof message === "string" ? message : message())), Math.max(0, Math.ceil(deadline - Date.now())));
   });
   try {
     return await Promise.race([work, expired]);
@@ -334,20 +380,24 @@ async function withDeadline(work, deadline, message) {
     clearTimeout(timer);
   }
 }
+var REMOVE_PEER_INTERFACES = '(() => { for (const name of Object.getOwnPropertyNames(globalThis)) { if (/^(webkit)?RTC[A-Za-z]*$/.test(name) || name === "WebTransport" || name === "WebTransportError") { try { delete globalThis[name]; } catch {} } } })();';
 var Interceptor = class {
-  cdp;
-  html;
-  pinned;
   blocked = [];
+  blockedCount = 0;
   faults = [];
   guarded = /* @__PURE__ */ new Set();
   sessions = /* @__PURE__ */ new Map();
   failedTargets = /* @__PURE__ */ new Map();
   sessionWaiters = /* @__PURE__ */ new Map();
-  constructor(cdp, html, pinned) {
+  cdp;
+  html;
+  pinned;
+  policy;
+  constructor(cdp, html, pinned, policy) {
     this.cdp = cdp;
     this.html = html;
     this.pinned = pinned;
+    this.policy = policy;
   }
   record = (err) => {
     this.faults.push(err instanceof Error ? err : new Error(String(err)));
@@ -366,6 +416,9 @@ var Interceptor = class {
     cdp.on("Target.attachedToTarget", sessionId, (params) => this.attached(params));
     if (type !== "worker")
       await cdp.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] }, sessionId);
+    if (type === "page" || type === "iframe") {
+      await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: REMOVE_PEER_INTERFACES, runImmediately: true }, sessionId);
+    }
     await cdp.send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: true, flatten: true }, sessionId);
   }
   /** Guards a new child target, then lets it run. A child that cannot be guarded fails the render. */
@@ -403,7 +456,10 @@ var Interceptor = class {
       cdp.send("Fetch.fulfillRequest", {
         requestId: paused.requestId,
         responseCode: 200,
-        responseHeaders: [{ name: "Content-Type", value: "text/html; charset=utf-8" }],
+        responseHeaders: [
+          { name: "Content-Type", value: "text/html; charset=utf-8" },
+          ...this.policy === void 0 ? [] : [{ name: "Content-Security-Policy", value: this.policy }]
+        ],
         body: Buffer.from(this.html, "utf8").toString("base64")
       }, sessionId).catch(this.record);
       return;
@@ -422,25 +478,62 @@ var Interceptor = class {
       }, sessionId).catch(this.record);
       return;
     }
-    this.blocked.push(paused.request.url);
+    this.blockedCount++;
+    if (this.blocked.length < MAX_BLOCKED_URLS)
+      this.blocked.push(paused.request.url.slice(0, MAX_BLOCKED_URL_CHARS));
     cdp.send("Fetch.failRequest", { requestId: paused.requestId, errorReason: "BlockedByClient" }, sessionId).catch(this.record);
   }
 };
-async function capturePage(cdp, req, deadline) {
-  const step = { name: "Target.setAutoAttach", at: Date.now(), faults: [] };
-  return withDeadline(capture(cdp, req, step), deadline, () => {
-    const seconds = ((Date.now() - step.at) / 1e3).toFixed(1);
-    const fault = step.faults[0];
-    const cause = fault === void 0 ? "" : `; the browser rejected a page request: ${fault.message}`;
-    return `the page did not load in time: the capture was at the step "${step.name}" for ${seconds} s${cause}`;
+async function capturePage(cdp, req, deadline, context) {
+  const began = Date.now();
+  const step = { name: "Target.setAutoAttach", at: began, began, done: [], faults: [], away: () => void 0 };
+  const away = new Promise((_, reject) => {
+    step.away = reject;
   });
+  away.catch(() => void 0);
+  return withDeadline(Promise.race([capture(cdp, req, step), away]), deadline, () => {
+    const now = Date.now();
+    return describeCaptureTimeout({
+      step: step.name,
+      stepMs: now - step.at,
+      done: step.done,
+      elapsedMs: now - began,
+      leftAtStartMs: deadline - began,
+      lateMs: now - deadline,
+      fault: step.faults[0]?.message,
+      context: context?.()
+    });
+  });
+}
+function describeCaptureTimeout(facts) {
+  const seconds = (ms) => (Math.max(0, ms) / 1e3).toFixed(1);
+  const cause = facts.fault === void 0 ? "" : `; the browser rejected a page request: ${facts.fault}`;
+  const earlier = facts.done.length === 0 ? "" : `; earlier steps: ${facts.done.map((d) => `${d.name} ${seconds(d.ms)} s`).join(", ")}`;
+  const budget = `; the capture ran ${seconds(facts.elapsedMs)} s of the ${seconds(facts.leftAtStartMs)} s that were left when it began`;
+  const late = `; the timer fired ${Math.max(0, Math.round(facts.lateMs))} ms after the deadline`;
+  const more = facts.context === void 0 ? "" : `; ${facts.context}`;
+  return `the page did not load in time: the capture was at the step "${facts.step}" for ${seconds(facts.stepMs)} s${cause}${earlier}${budget}${late}${more}`;
+}
+function navigationCause(reason) {
+  if (reason === "metaTagRefresh" || reason === "httpHeaderRefresh")
+    return "a refresh";
+  if (reason.startsWith("formSubmission"))
+    return "a form submit";
+  if (reason === "reload")
+    return "a reload";
+  return "a script or a link";
+}
+function samePage(url) {
+  return url === PAGE_URL || url.startsWith(PAGE_URL + "#");
 }
 async function capture(cdp, req, step) {
   const enter = (name) => {
+    const now = Date.now();
+    step.done.push({ name: step.name, ms: now - step.at });
     step.name = name;
-    step.at = Date.now();
+    step.at = now;
   };
-  const guard = new Interceptor(cdp, req.html, req.pinned ?? /* @__PURE__ */ new Map());
+  const guard = new Interceptor(cdp, req.html, req.pinned ?? /* @__PURE__ */ new Map(), req.policy);
   step.faults = guard.faults;
   cdp.on("Target.attachedToTarget", void 0, (params) => {
     const { sessionId, targetInfo } = params;
@@ -455,6 +548,29 @@ async function capture(cdp, req, step) {
   const target = await cdp.send("Target.createTarget", { url: "about:blank" });
   enter("the guard of the page session");
   const s = await guard.sessionOf(target.targetId);
+  let navigated = false;
+  const awayFrom = (cause, url) => {
+    step.away(new RenderError("E_INPUT", `the page navigated away from the document under capture by ${cause} to ${url.slice(0, 200)}; a page must not navigate`));
+  };
+  cdp.on("Page.frameRequestedNavigation", s, (params) => {
+    const event = params;
+    if (event.frameId !== target.targetId)
+      return;
+    if (event.reason !== "reload" && samePage(event.url))
+      return;
+    awayFrom(navigationCause(event.reason), event.url);
+  });
+  cdp.on("Page.frameNavigated", s, (params) => {
+    const event = params;
+    if (event.frame.parentId !== void 0 || event.frame.id !== target.targetId)
+      return;
+    if (!navigated) {
+      if (event.frame.url === PAGE_URL)
+        navigated = true;
+      return;
+    }
+    awayFrom("a new document", event.frame.url);
+  });
   const loads = /* @__PURE__ */ new Set();
   let onLoad;
   cdp.on("Page.lifecycleEvent", s, (params) => {
@@ -489,6 +605,7 @@ async function capture(cdp, req, step) {
   }
   enter("the output of the page");
   let bytes;
+  let warnings;
   if (req.awaitReady === true) {
     const done = await awaitDoneReport(cdp, s);
     if (!done.ok)
@@ -504,8 +621,13 @@ async function capture(cdp, req, step) {
       bytes = await drawDiagram(cdp, s, req);
     }
   } else if (req.format === "pdf") {
-    await fitPageToDiagram(cdp, s);
+    if (req.fitToDiagram === true)
+      await fitPageToDiagram(cdp, s);
     bytes = await printPdf(cdp, s);
+  } else if (req.format === "png" && req.selector !== void 0) {
+    const shot = await screenshotElement(cdp, s, req.selector, req.scale);
+    bytes = shot.bytes;
+    warnings = shot.warnings;
   } else if (req.format === "png") {
     const data = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, s);
     bytes = Buffer.from(data.data, "base64");
@@ -518,7 +640,7 @@ async function capture(cdp, req, step) {
   if (guard.faults.length > 0) {
     throw new RenderError("E_INTERNAL", `the browser rejected a page request: ${guard.faults[0]?.message ?? "unknown"}`);
   }
-  return { bytes, blocked: guard.blocked };
+  return { bytes, blocked: guard.blocked, blockedCount: guard.blockedCount, warnings };
 }
 async function awaitDoneReport(cdp, s) {
   const expression = "new Promise((resolve) => { const poll = () => (window.__sciengDone ? resolve(window.__sciengDone) : setTimeout(poll, 50)); poll(); })";
@@ -528,6 +650,18 @@ async function awaitDoneReport(cdp, s) {
     throw new RenderError("E_INTERNAL", "the page did not report a result");
   }
   return value;
+}
+async function screenshotElement(cdp, s, selector, scale) {
+  const root = await cdp.send("Runtime.evaluate", { expression: "document" }, s);
+  const objectId = root.result?.objectId;
+  if (objectId === void 0)
+    throw new RenderError("E_INTERNAL", "the page has no document object");
+  const reply = await cdp.send("Runtime.callFunctionOn", { objectId, functionDeclaration: ELEMENT_FINDER, arguments: [{ value: selector }], returnByValue: true }, s);
+  if (reply.exceptionDetails !== void 0)
+    throw new RenderError("E_INTERNAL", "the page did not report the element");
+  const { clip, warnings } = checkElementReport(selector, reply.result?.value, scale);
+  const data = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { ...clip, scale: 1 } }, s);
+  return { bytes: Buffer.from(data.data, "base64"), warnings };
 }
 async function diagramBox(cdp, s) {
   const expression = '(() => { const e = document.querySelector("#sciengjs-diagram svg"); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: Math.ceil(r.width), height: Math.ceil(r.height) }; })()';
@@ -545,6 +679,9 @@ async function drawDiagram(cdp, s, req) {
     await fitPageToDiagram(cdp, s);
     return printPdf(cdp, s);
   }
+  if (Math.round(box.width * req.scale) < 1 || Math.round(box.height * req.scale) < 1) {
+    throw new RenderError("E_INPUT", `the png of the diagram would have no pixel at scale ${req.scale}`);
+  }
   if (box.width * req.scale * (box.height * req.scale) > MAX_DEVICE_PIXELS) {
     throw new RenderError("E_INPUT", `the png must not have more than ${MAX_DEVICE_PIXELS} device pixels`);
   }
@@ -561,6 +698,9 @@ async function fitPageToDiagram(cdp, s) {
   const box = await diagramBox(cdp, s);
   if (box === void 0)
     return;
+  if (box.width > MAX_SIDE || box.height > MAX_SIDE) {
+    throw new RenderError("E_LIMIT", `the diagram is ${box.width} by ${box.height} CSS pixels; a pdf page side must not be more than ${MAX_SIDE}`);
+  }
   const css = `@page { size: ${box.width}px ${box.height}px; margin: 0 }`;
   await cdp.send("Runtime.evaluate", { expression: `(() => { const st = document.createElement("style"); st.textContent = ${JSON.stringify(css)}; document.head.appendChild(st); })()` }, s);
 }
@@ -571,13 +711,35 @@ async function printPdf(cdp, s) {
 function hasExited(child) {
   return child.exitCode !== null || child.signalCode !== null;
 }
+var EXIT_POLL_MS = 100;
+function processGone(pid) {
+  if (pid === void 0)
+    return false;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (err) {
+    return err.code === "ESRCH";
+  }
+}
+function hasEnded(child) {
+  return hasExited(child) || processGone(child.pid);
+}
 async function waitForExit(child, deadline) {
-  if (hasExited(child))
+  if (hasEnded(child))
     return true;
   let timer;
   const exited = new Promise((resolve) => {
     child.once("exit", () => resolve(true));
-    timer = setTimeout(() => resolve(hasExited(child)), Math.max(0, deadline - Date.now()));
+    const poll = () => {
+      if (processGone(child.pid))
+        return resolve(true);
+      const left = Math.max(0, Math.ceil(deadline - Date.now()));
+      if (left === 0)
+        return resolve(hasEnded(child));
+      timer = startTimer(poll, Math.min(EXIT_POLL_MS, left));
+    };
+    poll();
   });
   const result = await exited;
   clearTimeout(timer);
@@ -603,66 +765,132 @@ function killTree(child, deps = { windows: IS_WINDOWS, kill: process.kill.bind(p
   }
 }
 async function stopBrowser(cdp, child, deadline) {
-  if (cdp !== void 0) {
-    await cdp.send("Browser.close", {}, void 0, deadline).catch(() => void 0);
-    cdp.close();
-  }
-  const closed = await waitForExit(child, deadline);
+  cdp?.close();
   killTree(child);
-  if (closed)
-    return;
-  if (!await waitForExit(child, Math.max(deadline, Date.now() + 1e3))) {
-    throw new RenderError("E_INTERNAL", "the browser did not stop after it was killed");
-  }
+  const end = Math.max(deadline, Date.now() + 1e3);
+  if (!await waitForExit(child, end))
+    return false;
+  if (IS_WINDOWS || child.pid === void 0)
+    return true;
+  return (await waitForGroupsGone([child.pid], end)).length === 0;
 }
-async function renderHtmlPage(req) {
+function browserEnv(profile, base = process.env) {
+  return { ...base, BREAKPAD_DUMP_LOCATION: join(profile, "Crashpad") };
+}
+async function renderHtmlPage(req, deps = {}) {
+  const profileRemoveMs = req.profileRemoveMs ?? DEFAULT_PROFILE_REMOVE_MS;
+  if (!Number.isFinite(profileRemoveMs) || profileRemoveMs < 0) {
+    throw new RenderError("E_CONFIG", `profileRemoveMs must be a number of milliseconds, got ${String(profileRemoveMs)}`);
+  }
   const pageBudgetMs = Math.floor(req.timeoutMs * PAGE_SHARE);
   const cleanupBudgetMs = req.timeoutMs - pageBudgetMs;
   const deadline = Date.now() + pageBudgetMs;
   let proxy;
+  let ownJob;
   let profile;
   let child;
   let state;
   let cdp;
+  let result;
+  let failed = false;
+  let primary;
   try {
     proxy = await startRefusingProxy();
-    profile = makeProfile();
+    if (!hasProfileRoot())
+      ownJob = makeOwnJobFolder();
+    profile = makeProfile(ownJob);
     req.onProfile?.(profile);
     try {
-      child = spawn(req.browser, [...forcedBrowserFlags({ profileDir: profile, proxyPort: proxy.port }), "about:blank"], {
+      child = await launchBrowser(req.browser, [...forcedBrowserFlags({ profileDir: profile, proxyPort: proxy.port }), "about:blank"], {
         stdio: "ignore",
         windowsHide: true,
         // On POSIX the browser leads a new process group, so that the cleanup can kill the whole tree.
-        detached: !IS_WINDOWS
+        detached: !IS_WINDOWS,
+        env: browserEnv(profile)
       });
     } catch (err) {
       throw new RenderError("E_STAGE_MISSING", `cannot start the browser at ${req.browser}: ${err.message}`);
     }
+    if (child.pid !== void 0) {
+      try {
+        recordBrowser(child.pid, basename(req.browser), ownJob);
+      } catch (err) {
+        throw new RenderError("E_INTERNAL", `cannot record the browser id in the job folder: ${err.message}`);
+      }
+    }
     state = watchChild(child, req.browser);
     const launched = Date.now();
     const address = await waitForBrowser(profile, state, deadline);
-    const portSeconds = ((Date.now() - launched) / 1e3).toFixed(1);
+    const portMs = Date.now() - launched;
+    const portSeconds = (portMs / 1e3).toFixed(1);
     const launch = state;
+    const browserState = () => launch.exited ? `exited with ${launch.code ?? launch.signal}` : "is still running";
+    const connecting = Date.now();
     cdp = await connectCdp(address, deadline, void 0, () => {
       const browser = launch.exited ? `exited with ${launch.code ?? launch.signal}` : "is still running";
       return `the browser published its port ${portSeconds} s after the launch, and the browser ${browser}`;
     });
+    const socketSeconds = ((Date.now() - connecting) / 1e3).toFixed(1);
     cdp.setDeadline(deadline);
-    return await capturePage(cdp, req, deadline);
-  } finally {
-    const cleanupDeadline = Date.now() + cleanupBudgetMs;
+    result = await capturePage(cdp, req, deadline, () => `the browser published its port ${portSeconds} s after the launch, the socket opened ${socketSeconds} s later, and the browser ${browserState()}`);
+  } catch (err) {
+    failed = true;
+    primary = err;
+  }
+  const cleanupDeadline = Date.now() + cleanupBudgetMs;
+  let cleanupFailed = false;
+  let cleanupFailure;
+  const step = async (work) => {
     try {
-      if (child !== void 0 && state?.error === void 0)
-        await stopBrowser(cdp, child, cleanupDeadline);
-    } finally {
-      try {
-        await proxy?.close();
-      } finally {
-        if (profile !== void 0)
-          await removeProfile(profile, cleanupDeadline);
+      await work();
+    } catch (err) {
+      if (!cleanupFailed) {
+        cleanupFailed = true;
+        cleanupFailure = err;
       }
     }
+  };
+  const started = child;
+  const mustStop = started !== void 0 && state?.error === void 0;
+  let stopped = !mustStop;
+  if (mustStop) {
+    await step(async () => {
+      stopped = await stopBrowser(cdp, started, cleanupDeadline);
+      if (stopped && started.pid !== void 0)
+        forgetBrowser(started.pid, ownJob);
+    });
   }
+  await step(async () => {
+    await proxy?.close();
+  });
+  await step(async () => {
+    if (profile !== void 0)
+      await (deps.removeProfile ?? removeProfile)(profile, profileRemoveMs);
+  });
+  if (mustStop && !stopped) {
+    await step(async () => {
+      if (!hasEnded(started))
+        throw new RenderError("E_INTERNAL", "the browser did not stop after it was killed");
+      if (!IS_WINDOWS && started.pid !== void 0 && groupHasLiveProcess(started.pid)) {
+        throw new RenderError("E_INTERNAL", "a helper process of the browser still runs after the browser was killed");
+      }
+      if (started.pid !== void 0)
+        forgetBrowser(started.pid, ownJob);
+    });
+  }
+  if (ownJob !== void 0) {
+    const job = ownJob;
+    await step(async () => {
+      const problems = await (deps.reapJob ?? reapJob)(job, profileRemoveMs, { mustSweep: !IS_WINDOWS });
+      if (problems.length > 0)
+        throw new RenderError("E_INTERNAL", `cleanup of the job folder ${job} failed: ${problems.join("; ")}`);
+    });
+  }
+  if (failed)
+    throw cleanupFailed ? withCleanupFailure(primary, cleanupFailure) : primary;
+  if (cleanupFailed && !hasProfileRoot())
+    throw cleanupFailure;
+  return result;
 }
 
 export {

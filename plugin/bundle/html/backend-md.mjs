@@ -1,14 +1,27 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  indexFrom
+} from "../chunk-CW455UDL.mjs";
+import {
+  MAX_NESTING,
+  nestingError
+} from "../chunk-H343SDQN.mjs";
+import {
   renderHtmlPage
-} from "../chunk-2WUEJW2H.mjs";
+} from "../chunk-SR2U54JD.mjs";
+import "../chunk-6EFT5NS7.mjs";
+import "../chunk-AR67YSHY.mjs";
+import "../chunk-KPDW6C6B.mjs";
 import {
   blockedWarnings,
   browserPathOf
-} from "../chunk-UPVXRGH6.mjs";
+} from "../chunk-24YWW4HU.mjs";
+import {
+  timeoutSignal
+} from "../chunk-GV4YAMIC.mjs";
 import {
   RenderError
-} from "../chunk-WYJQ7P44.mjs";
+} from "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/html/backend-md.js
@@ -228,7 +241,7 @@ var Preprocessor = class {
   _processSurrogate(cp) {
     if (this.pos !== this.html.length - 1) {
       const nextCp = this.html.charCodeAt(this.pos + 1);
-      if (isSurrogatePair(nextCp)) {
+      if (!isSurrogatePair(cp) && isSurrogatePair(nextCp)) {
         this.pos++;
         this._addGap();
         return getSurrogatePairCodePoint(cp, nextCp);
@@ -243,16 +256,20 @@ var Preprocessor = class {
   willDropParsedChunk() {
     return this.pos > this.bufferWaterline;
   }
-  dropParsedChunk() {
+  /**
+   * Drop the parsed input, except for the current code point and the `keep` code units before it. The gap history is
+   * reset, so the kept units must contain no preprocessing gap.
+   */
+  dropParsedChunk(keep = 0) {
     if (this.willDropParsedChunk()) {
-      const droppedSize = this.offset - this.droppedBufferSize;
+      const droppedSize = this.offset - this.droppedBufferSize - keep;
       this.html = this.html.substring(droppedSize);
       this.lineStartPos -= droppedSize;
       this.droppedBufferSize += droppedSize;
       this.pos -= droppedSize;
       this.lastGapPos = -2;
       this.gapStack.length = 0;
-      if (this.pos > 0)
+      if (this.pos > keep)
         this._addGap();
     }
   }
@@ -1501,6 +1518,7 @@ function hasUnescapedText(tn, scriptingEnabled) {
 }
 
 // node_modules/parse5/dist/tokenizer/index.js
+var ATTR_NAME_SET_THRESHOLD = 64;
 var State;
 (function(State2) {
   State2[State2["DATA"] = 0] = "DATA";
@@ -1640,6 +1658,7 @@ var Tokenizer = class {
     this.currentToken = null;
     this.currentAttr = { name: "", value: "" };
     this.currentAttrLocation = null;
+    this.currentAttrNames = null;
     this.runStart = 0;
     this.runEnd = 0;
     this.preprocessor = new Preprocessor(handler);
@@ -1650,6 +1669,7 @@ var Tokenizer = class {
         this._ensureCharacterToken(isWhitespace(cp) ? TokenType.WHITESPACE_CHARACTER : cp === CODE_POINTS.NULL ? TokenType.NULL_CHARACTER : TokenType.CHARACTER);
       }
       this._extendRunWith(String.fromCodePoint(cp), 0);
+      this.entityStartPos = this.preprocessor.pos - consumed + 1;
     }, handler.onParseError ? {
       missingSemicolonAfterCharacterReference: () => {
         this._err(ERR.missingSemicolonAfterCharacterReference, 1);
@@ -1811,6 +1831,20 @@ var Tokenizer = class {
     this.preprocessor.insertHtmlAtCurrentPos(chunk);
     this._runParsingLoop();
   }
+  /** @internal Flush completed streaming text without splitting an unfinished token. */
+  flushCurrentCharacterToken() {
+    if (this.paused || this.active || !this.currentCharacterToken || this.currentToken || this.state === State.DOCTYPE || this.state === State.BEFORE_DOCTYPE_NAME || !this.preprocessor.willDropParsedChunk()) {
+      return;
+    }
+    const pending = this.preprocessor.droppedBufferSize + this.preprocessor.pos + 1 - this.getCharacterTokenEndOffset();
+    this.preprocessor.advance();
+    this.currentLocation = this.getCurrentLocation(pending);
+    this.preprocessor.retreat(1);
+    this._emitCurrentCharacterToken(this.currentLocation);
+    this._createCharacterToken(TokenType.CHARACTER);
+    this.preprocessor.dropParsedChunk(Math.max(pending - 1, 0));
+    this.entityStartPos = this.preprocessor.pos + 1 - pending;
+  }
   //Hibernation
   _ensureHibernation() {
     if (this.preprocessor.endOfChunkHit) {
@@ -1909,15 +1943,28 @@ var Tokenizer = class {
     var _a;
     var _b;
     const token = this.currentToken;
-    if (getTokenAttr(token, this.currentAttr.name) === null) {
+    const { name } = this.currentAttr;
+    const names = this.currentAttrNames;
+    let duplicate;
+    if (names === null) {
+      duplicate = getTokenAttr(token, name) !== null;
+      if (!duplicate && token.attrs.length === ATTR_NAME_SET_THRESHOLD) {
+        this.currentAttrNames = new Set(token.attrs.map((attr2) => attr2.name)).add(name);
+      }
+    } else {
+      duplicate = names.has(name);
+      if (!duplicate)
+        names.add(name);
+    }
+    if (duplicate) {
+      this._err(ERR.duplicateAttribute);
+    } else {
       token.attrs.push(this.currentAttr);
       if (token.location && this.currentAttrLocation) {
         const attrLocations = (_a = (_b = token.location).attrs) !== null && _a !== void 0 ? _a : _b.attrs = /* @__PURE__ */ Object.create(null);
         attrLocations[this.currentAttr.name] = this.currentAttrLocation;
         this._leaveAttrValue();
       }
-    } else {
-      this._err(ERR.duplicateAttribute);
     }
   }
   _leaveAttrValue() {
@@ -1995,6 +2042,7 @@ var Tokenizer = class {
   }
   emitCurrentTagToken() {
     const ct = this.currentToken;
+    this.currentAttrNames = null;
     this.prepareToken(ct);
     ct.tagID = getTagID(ct.tagName);
     if (ct.type === TokenType.START_TAG) {
@@ -2047,13 +2095,14 @@ var Tokenizer = class {
     }
   }
   _emitEOFToken() {
+    var _a, _b;
     const location = this.getCurrentLocation(0);
     if (location) {
       location.endLine = location.startLine;
       location.endCol = location.startCol;
       location.endOffset = location.startOffset;
     }
-    this._emitCurrentCharacterToken(location);
+    this._emitCurrentCharacterToken((_b = (_a = this.currentToken) === null || _a === void 0 ? void 0 : _a.location) !== null && _b !== void 0 ? _b : location);
     this.handler.onEof({ type: TokenType.EOF, location });
     this.active = false;
   }
@@ -4301,7 +4350,33 @@ var IMPLICIT_END_TAG_REQUIRED_THOROUGHLY = /* @__PURE__ */ new Set([
   TAG_ID.THEAD,
   TAG_ID.TR
 ]);
-var SCOPING_ELEMENTS_HTML = /* @__PURE__ */ new Set([
+var INDEX_DEPTH = 64;
+var SVG_KEYS = 256;
+var MATHML_KEYS = 512;
+var NAME_KEYS = 768;
+var NUMBERED_HEADERS2 = [TAG_ID.H1, TAG_ID.H2, TAG_ID.H3, TAG_ID.H4, TAG_ID.H5, TAG_ID.H6];
+var TABLE_BODIES = [TAG_ID.TBODY, TAG_ID.TFOOT, TAG_ID.THEAD];
+var TABLE_ROW_CONTEXT = [TAG_ID.TR, TAG_ID.TEMPLATE, TAG_ID.HTML];
+var TABLE_BODY_CONTEXT = [...TABLE_BODIES, TAG_ID.TEMPLATE, TAG_ID.HTML];
+var TABLE_CONTEXT = [TAG_ID.TABLE, TAG_ID.TEMPLATE, TAG_ID.HTML];
+var TABLE_CELLS = [TAG_ID.TD, TAG_ID.TH];
+var SPECIAL = 1;
+var LIST_ITEM_BOUNDARY = 2;
+var SCOPE = 4;
+var LIST_ITEM_SCOPE = 8;
+var BUTTON_SCOPE = 16;
+var TABLE_SCOPE = 32;
+var KEY_CLASSES = new Uint8Array(NAME_KEYS);
+for (const [ns, offset] of [
+  [NS.HTML, 0],
+  [NS.SVG, SVG_KEYS],
+  [NS.MATHML, MATHML_KEYS]
+]) {
+  for (const tn of SPECIAL_ELEMENTS[ns]) {
+    KEY_CLASSES[offset + tn] = ns === NS.HTML && (tn === TAG_ID.ADDRESS || tn === TAG_ID.DIV || tn === TAG_ID.P) ? SPECIAL : SPECIAL | LIST_ITEM_BOUNDARY;
+  }
+}
+for (const key of [
   TAG_ID.APPLET,
   TAG_ID.CAPTION,
   TAG_ID.HTML,
@@ -4310,16 +4385,46 @@ var SCOPING_ELEMENTS_HTML = /* @__PURE__ */ new Set([
   TAG_ID.TABLE,
   TAG_ID.TD,
   TAG_ID.TEMPLATE,
-  TAG_ID.TH
-]);
-var SCOPING_ELEMENTS_HTML_LIST = /* @__PURE__ */ new Set([...SCOPING_ELEMENTS_HTML, TAG_ID.OL, TAG_ID.UL]);
-var SCOPING_ELEMENTS_HTML_BUTTON = /* @__PURE__ */ new Set([...SCOPING_ELEMENTS_HTML, TAG_ID.BUTTON]);
-var SCOPING_ELEMENTS_MATHML = /* @__PURE__ */ new Set([TAG_ID.ANNOTATION_XML, TAG_ID.MI, TAG_ID.MN, TAG_ID.MO, TAG_ID.MS, TAG_ID.MTEXT]);
-var SCOPING_ELEMENTS_SVG = /* @__PURE__ */ new Set([TAG_ID.DESC, TAG_ID.FOREIGN_OBJECT, TAG_ID.TITLE]);
-var TABLE_ROW_CONTEXT = /* @__PURE__ */ new Set([TAG_ID.TR, TAG_ID.TEMPLATE, TAG_ID.HTML]);
-var TABLE_BODY_CONTEXT = /* @__PURE__ */ new Set([TAG_ID.TBODY, TAG_ID.TFOOT, TAG_ID.THEAD, TAG_ID.TEMPLATE, TAG_ID.HTML]);
-var TABLE_CONTEXT = /* @__PURE__ */ new Set([TAG_ID.TABLE, TAG_ID.TEMPLATE, TAG_ID.HTML]);
-var TABLE_CELLS = /* @__PURE__ */ new Set([TAG_ID.TD, TAG_ID.TH]);
+  TAG_ID.TH,
+  SVG_KEYS + TAG_ID.DESC,
+  SVG_KEYS + TAG_ID.FOREIGN_OBJECT,
+  SVG_KEYS + TAG_ID.TITLE,
+  MATHML_KEYS + TAG_ID.ANNOTATION_XML,
+  MATHML_KEYS + TAG_ID.MI,
+  MATHML_KEYS + TAG_ID.MN,
+  MATHML_KEYS + TAG_ID.MO,
+  MATHML_KEYS + TAG_ID.MS,
+  MATHML_KEYS + TAG_ID.MTEXT
+]) {
+  KEY_CLASSES[key] |= SCOPE | LIST_ITEM_SCOPE | BUTTON_SCOPE;
+}
+KEY_CLASSES[TAG_ID.OL] |= LIST_ITEM_SCOPE;
+KEY_CLASSES[TAG_ID.UL] |= LIST_ITEM_SCOPE;
+KEY_CLASSES[TAG_ID.BUTTON] |= BUTTON_SCOPE;
+KEY_CLASSES[TAG_ID.TABLE] |= TABLE_SCOPE;
+KEY_CLASSES[TAG_ID.HTML] |= TABLE_SCOPE;
+var FORMATTING_TAGS = new Uint8Array(NAME_KEYS);
+for (const tn of [TAG_ID.A, TAG_ID.B, TAG_ID.BIG, TAG_ID.CODE, TAG_ID.EM, TAG_ID.FONT, TAG_ID.I, TAG_ID.NOBR, TAG_ID.S, TAG_ID.SMALL, TAG_ID.STRIKE, TAG_ID.STRONG, TAG_ID.TT, TAG_ID.U]) {
+  FORMATTING_TAGS[tn] = 1;
+}
+function tagKey(ns, tagID) {
+  if (tagID === TAG_ID.UNKNOWN)
+    return -1;
+  switch (ns) {
+    case NS.HTML: {
+      return tagID;
+    }
+    case NS.SVG: {
+      return SVG_KEYS + tagID;
+    }
+    case NS.MATHML: {
+      return MATHML_KEYS + tagID;
+    }
+    default: {
+      return -1;
+    }
+  }
+}
 var OpenElementStack = class {
   get currentTmplContentOrNode() {
     return this._isInTemplate() ? this.treeAdapter.getTemplateContent(this.current) : this.current;
@@ -4330,13 +4435,43 @@ var OpenElementStack = class {
     this.items = [];
     this.tagIDs = [];
     this.stackTop = -1;
+    this.depth = 0;
     this.tmplCount = 0;
     this.currentTagId = TAG_ID.UNKNOWN;
+    this.indexed = false;
+    this.below = [];
+    this.above = [];
+    this.keys = [];
+    this.keyPrev = [];
+    this.keyNext = [];
+    this.keyTops = new Int32Array(0);
+    this.specials = [];
+    this.listItemBoundaries = [];
+    this.scopeBoundaries = [];
+    this.htmlSlots = [];
+    this.formattingSlots = /* @__PURE__ */ new Map();
     this.current = document;
   }
-  //Index of element
+  /** The slot of an open element, or -1. */
   _indexOf(element) {
+    if (this.indexed) {
+      const idx = this.formattingSlots.get(element);
+      if (idx !== void 0)
+        return idx;
+      if (FORMATTING_TAGS[getTagID(this.treeAdapter.getTagName(element))])
+        return -1;
+    }
     return this.items.lastIndexOf(element, this.stackTop);
+  }
+  /** The slot of the open element below the one at `idx`, or -1. */
+  slotBelow(idx) {
+    return this.indexed ? this.below[idx] : idx - 1;
+  }
+  /** The slot of the open element above the one at `idx`, or -1. */
+  slotAbove(idx) {
+    if (this.indexed)
+      return this.above[idx];
+    return idx === this.stackTop ? -1 : idx + 1;
   }
   //Update current element
   _isInTemplate() {
@@ -4346,61 +4481,297 @@ var OpenElementStack = class {
     this.current = this.items[this.stackTop];
     this.currentTagId = this.tagIDs[this.stackTop];
   }
+  //Index
+  _nameKey(ns, tagName, create) {
+    var _a, _b;
+    const name = `${ns} ${tagName}`;
+    let key = (_a = this.nameKeys) === null || _a === void 0 ? void 0 : _a.get(name);
+    if (key === void 0 && create) {
+      (_b = this.nameKeys) !== null && _b !== void 0 ? _b : this.nameKeys = /* @__PURE__ */ new Map();
+      key = NAME_KEYS + this.nameKeys.size;
+      this.nameKeys.set(name, key);
+      if (key === this.keyTops.length) {
+        const keyTops = new Int32Array(2 * key).fill(-1);
+        keyTops.set(this.keyTops);
+        this.keyTops = keyTops;
+      }
+    }
+    return key !== null && key !== void 0 ? key : -1;
+  }
+  /** Indexes the open elements once the stack is `INDEX_DEPTH` deep. */
+  _indexAll() {
+    this.indexed = true;
+    this.keyTops = new Int32Array(NAME_KEYS).fill(-1);
+    for (let i = 0; i <= this.stackTop; i++)
+      this._index(i, i - 1);
+  }
+  /** Indexes the element at `slot`, above the open element at `belowIdx`. */
+  _index(slot, belowIdx) {
+    const element = this.items[slot];
+    const tagID = this.tagIDs[slot];
+    const ns = this.treeAdapter.getNamespaceURI(element);
+    let key = tagKey(ns, tagID);
+    if (key === -1)
+      key = this._nameKey(ns, this.treeAdapter.getTagName(element), true);
+    const keyPrev = this.keyTops[key];
+    this.keys[slot] = key;
+    this.keyPrev[slot] = keyPrev;
+    this.keyNext[slot] = -1;
+    if (keyPrev !== -1)
+      this.keyNext[keyPrev] = slot;
+    this.keyTops[key] = slot;
+    this.above[slot] = -1;
+    this._link(slot, belowIdx, ns === NS.HTML);
+    if (FORMATTING_TAGS[tagID])
+      this.formattingSlots.set(element, slot);
+  }
+  /** Puts the indexed element at `slot` above the one at `belowIdx`, and counts the elements of each class. */
+  _link(slot, belowIdx, isHtml) {
+    const key = this.keys[slot];
+    const classes = key < NAME_KEYS ? KEY_CLASSES[key] : 0;
+    this.below[slot] = belowIdx;
+    if (belowIdx === -1) {
+      this.specials[slot] = classes & SPECIAL;
+      this.listItemBoundaries[slot] = (classes & LIST_ITEM_BOUNDARY) >> 1;
+      this.scopeBoundaries[slot] = (classes & SCOPE) >> 2;
+      this.htmlSlots[slot] = isHtml ? slot : -1;
+    } else {
+      this.above[belowIdx] = slot;
+      this.specials[slot] = this.specials[belowIdx] + (classes & SPECIAL);
+      this.listItemBoundaries[slot] = this.listItemBoundaries[belowIdx] + ((classes & LIST_ITEM_BOUNDARY) >> 1);
+      this.scopeBoundaries[slot] = this.scopeBoundaries[belowIdx] + ((classes & SCOPE) >> 2);
+      this.htmlSlots[slot] = isHtml ? slot : this.htmlSlots[belowIdx];
+    }
+  }
+  /** Takes the element at `slot` out of the index, except for the links between slots. */
+  _unindex(slot) {
+    const key = this.keys[slot];
+    const keyPrev = this.keyPrev[slot];
+    const keyNext = this.keyNext[slot];
+    if (keyPrev !== -1)
+      this.keyNext[keyPrev] = keyNext;
+    if (keyNext === -1)
+      this.keyTops[key] = keyPrev;
+    else
+      this.keyPrev[keyNext] = keyPrev;
+    if (FORMATTING_TAGS[this.tagIDs[slot]])
+      this.formattingSlots.delete(this.items[slot]);
+  }
+  /** Moves the indexed element at `from` down to the free slot `to`, keeping its key chain in order. */
+  _move(from, to) {
+    const element = this.items[from];
+    const key = this.keys[from];
+    const keyPrev = this.keyPrev[from];
+    const keyNext = this.keyNext[from];
+    this.items[to] = element;
+    this.tagIDs[to] = this.tagIDs[from];
+    this.keys[to] = key;
+    this.keyPrev[to] = keyPrev;
+    this.keyNext[to] = keyNext;
+    if (keyPrev !== -1)
+      this.keyNext[keyPrev] = to;
+    if (keyNext === -1)
+      this.keyTops[key] = to;
+    else
+      this.keyPrev[keyNext] = to;
+    if (FORMATTING_TAGS[this.tagIDs[to]])
+      this.formattingSlots.set(element, to);
+  }
+  //Search by tag
+  /** The slot of the topmost open HTML element with this tag, or -1. */
+  indexOfTopmost(tagID) {
+    if (this.indexed)
+      return this.keyTops[tagID];
+    for (let i = this.stackTop; i >= 0; i--) {
+      if (this.tagIDs[i] === tagID && this.treeAdapter.getNamespaceURI(this.items[i]) === NS.HTML)
+        return i;
+    }
+    return -1;
+  }
+  /** The slot of the topmost open HTML element with any of these tags, or -1. */
+  indexOfTopmostOf(tagIDs) {
+    if (this.indexed) {
+      let top = -1;
+      for (const tagID of tagIDs) {
+        if (this.keyTops[tagID] > top)
+          top = this.keyTops[tagID];
+      }
+      return top;
+    }
+    for (let i = this.stackTop; i >= 0; i--) {
+      if (tagIDs.includes(this.tagIDs[i]) && this.treeAdapter.getNamespaceURI(this.items[i]) === NS.HTML)
+        return i;
+    }
+    return -1;
+  }
+  /** The slot of the topmost open element in this namespace with this tag name, or -1. */
+  indexOfTopmostByName(ns, tagName) {
+    if (this.indexed) {
+      let key = tagKey(ns, getTagID(tagName));
+      if (key === -1)
+        key = this._nameKey(ns, tagName, false);
+      return key === -1 ? -1 : this.keyTops[key];
+    }
+    for (let i = this.stackTop; i >= 0; i--) {
+      const element = this.items[i];
+      if (this.treeAdapter.getTagName(element) === tagName && this.treeAdapter.getNamespaceURI(element) === ns) {
+        return i;
+      }
+    }
+    return -1;
+  }
+  /** The slot of the topmost open HTML element, or -1. */
+  indexOfTopmostHtmlElement() {
+    if (this.indexed)
+      return this.stackTop === -1 ? -1 : this.htmlSlots[this.stackTop];
+    let i = this.stackTop;
+    while (i >= 0 && this.treeAdapter.getNamespaceURI(this.items[i]) !== NS.HTML)
+      i--;
+    return i;
+  }
+  /** Whether an element of the classes is open above the slot `idx`, on a stack that is not indexed. */
+  _hasAbove(idx, classes) {
+    for (let i = this.stackTop; i > idx; i--) {
+      const key = tagKey(this.treeAdapter.getNamespaceURI(this.items[i]), this.tagIDs[i]);
+      if (key !== -1 && KEY_CLASSES[key] & classes)
+        return true;
+    }
+    return false;
+  }
+  /** Whether a special element is open above the slot `idx`. */
+  hasSpecialElementAbove(idx) {
+    return this.indexed ? this.specials[this.stackTop] !== this.specials[idx] : this._hasAbove(idx, SPECIAL);
+  }
+  /** Whether a special element other than HTML `address`, `div` and `p` is open above the slot `idx`. */
+  hasListItemBoundaryAbove(idx) {
+    return this.indexed ? this.listItemBoundaries[this.stackTop] !== this.listItemBoundaries[idx] : this._hasAbove(idx, LIST_ITEM_BOUNDARY);
+  }
   //Mutations
   push(element, tagID) {
+    const belowIdx = this.stackTop;
     this.stackTop++;
+    this.depth++;
     this.items[this.stackTop] = element;
     this.current = element;
     this.tagIDs[this.stackTop] = tagID;
     this.currentTagId = tagID;
+    if (this.indexed)
+      this._index(this.stackTop, belowIdx);
+    else if (this.depth === INDEX_DEPTH)
+      this._indexAll();
     if (this._isInTemplate()) {
       this.tmplCount++;
     }
     this.handler.onItemPush(element, tagID, true);
   }
-  pop() {
-    const popped = this.current;
+  /** Pops the current element without calling the handler. */
+  _popCurrent() {
     if (this.tmplCount > 0 && this._isInTemplate()) {
       this.tmplCount--;
     }
-    this.stackTop--;
+    if (this.indexed) {
+      this._unindex(this.stackTop);
+      this.stackTop = this.below[this.stackTop];
+      if (this.stackTop !== -1)
+        this.above[this.stackTop] = -1;
+    } else {
+      this.stackTop--;
+    }
+    this.depth--;
     this._updateCurrentElement();
+  }
+  pop() {
+    const popped = this.current;
+    this._popCurrent();
     this.handler.onItemPop(popped, true);
   }
   replace(oldElement, newElement) {
     const idx = this._indexOf(oldElement);
     this.items[idx] = newElement;
+    if (this.indexed && FORMATTING_TAGS[this.tagIDs[idx]]) {
+      this.formattingSlots.delete(oldElement);
+      this.formattingSlots.set(newElement, idx);
+    }
     if (idx === this.stackTop) {
       this.current = newElement;
     }
   }
-  insertAfter(referenceElement, newElement, newElementID) {
-    const insertionIdx = this._indexOf(referenceElement) + 1;
-    this.items.splice(insertionIdx, 0, newElement);
-    this.tagIDs.splice(insertionIdx, 0, newElementID);
-    this.stackTop++;
-    if (insertionIdx === this.stackTop) {
-      this._updateCurrentElement();
+  /**
+   * The adoption agency's last stack step: removes the formatting element at `formattingIdx` and opens `element`
+   * directly above the furthest block at `furthestBlockIdx`. On an indexed stack, only formatting elements the agency
+   * kept are still open between them; the furthest block, with those directly below it, moves down by one slot, and
+   * `element` takes the furthest block's slot. No open element above the furthest block moves, and as all these
+   * elements are HTML elements and only the furthest block is special, the counts above it stay the same.
+   */
+  replaceFormattingElement(formattingIdx, furthestBlockIdx, element, tagID) {
+    const formattingElement = this.items[formattingIdx];
+    if (!this.indexed) {
+      this.items.splice(formattingIdx, 1);
+      this.tagIDs.splice(formattingIdx, 1);
+      this.handler.onItemPop(formattingElement, false);
+      this.items.splice(furthestBlockIdx, 0, element);
+      this.tagIDs.splice(furthestBlockIdx, 0, tagID);
+      if (furthestBlockIdx === this.stackTop)
+        this._updateCurrentElement();
+      if (this.current && this.currentTagId !== void 0) {
+        this.handler.onItemPush(this.current, this.currentTagId, furthestBlockIdx === this.stackTop);
+      }
+      return;
     }
+    const key = this.keys[formattingIdx];
+    const belowIdx = this.below[formattingIdx];
+    const aboveIdx = this.above[furthestBlockIdx];
+    const kept = [];
+    for (let i = this.above[formattingIdx]; i !== furthestBlockIdx; i = this.above[i])
+      kept.push(i);
+    const keyNext = this.keyNext[formattingIdx];
+    this._unindex(formattingIdx);
+    this.items[formattingIdx] = void 0;
+    this.handler.onItemPop(formattingElement, false);
+    let free = furthestBlockIdx - 1;
+    while (kept.length > 0 && kept[kept.length - 1] === free) {
+      kept.pop();
+      free--;
+    }
+    for (let i = free + 1; i <= furthestBlockIdx; i++)
+      this._move(i, i - 1);
+    const keyPrev = keyNext === -1 ? this.keyTops[key] : this.keyPrev[keyNext];
+    this.items[furthestBlockIdx] = element;
+    this.tagIDs[furthestBlockIdx] = tagID;
+    this.keys[furthestBlockIdx] = key;
+    this.keyPrev[furthestBlockIdx] = keyPrev;
+    this.keyNext[furthestBlockIdx] = keyNext;
+    if (keyPrev !== -1)
+      this.keyNext[keyPrev] = furthestBlockIdx;
+    if (keyNext === -1)
+      this.keyTops[key] = furthestBlockIdx;
+    else
+      this.keyPrev[keyNext] = furthestBlockIdx;
+    if (FORMATTING_TAGS[tagID])
+      this.formattingSlots.set(element, furthestBlockIdx);
+    let prev = belowIdx;
+    for (const i of kept) {
+      this._link(i, prev, true);
+      prev = i;
+    }
+    for (let i = free; i < furthestBlockIdx; i++) {
+      this._link(i, prev, true);
+      prev = i;
+    }
+    this._link(furthestBlockIdx, prev, true);
+    if (aboveIdx === -1)
+      this._updateCurrentElement();
     if (this.current && this.currentTagId !== void 0) {
-      this.handler.onItemPush(this.current, this.currentTagId, insertionIdx === this.stackTop);
+      this.handler.onItemPush(this.current, this.currentTagId, aboveIdx === -1);
     }
   }
   popUntilTagNamePopped(tagName) {
-    let targetIdx = this.stackTop + 1;
-    do {
-      targetIdx = this.tagIDs.lastIndexOf(tagName, targetIdx - 1);
-    } while (targetIdx > 0 && this.treeAdapter.getNamespaceURI(this.items[targetIdx]) !== NS.HTML);
-    this.shortenToLength(Math.max(targetIdx, 0));
+    this.shortenToLength(Math.max(this.indexOfTopmost(tagName), 0));
   }
   shortenToLength(idx) {
     while (this.stackTop >= idx) {
       const popped = this.current;
-      if (this.tmplCount > 0 && this._isInTemplate()) {
-        this.tmplCount -= 1;
-      }
-      this.stackTop--;
-      this._updateCurrentElement();
+      this._popCurrent();
       this.handler.onItemPop(popped, this.stackTop < idx);
     }
   }
@@ -4408,54 +4779,65 @@ var OpenElementStack = class {
     const idx = this._indexOf(element);
     this.shortenToLength(Math.max(idx, 0));
   }
-  popUntilPopped(tagNames, targetNS) {
-    const idx = this._indexOfTagNames(tagNames, targetNS);
-    this.shortenToLength(Math.max(idx, 0));
-  }
   popUntilNumberedHeaderPopped() {
-    this.popUntilPopped(NUMBERED_HEADERS, NS.HTML);
+    this.shortenToLength(Math.max(this.indexOfTopmostOf(NUMBERED_HEADERS2), 0));
   }
   popUntilTableCellPopped() {
-    this.popUntilPopped(TABLE_CELLS, NS.HTML);
+    this.shortenToLength(Math.max(this.indexOfTopmostOf(TABLE_CELLS), 0));
   }
   popAllUpToHtmlElement() {
     this.tmplCount = 0;
     this.shortenToLength(1);
   }
-  _indexOfTagNames(tagNames, namespace) {
-    for (let i = this.stackTop; i >= 0; i--) {
-      if (tagNames.has(this.tagIDs[i]) && this.treeAdapter.getNamespaceURI(this.items[i]) === namespace) {
-        return i;
-      }
-    }
-    return -1;
-  }
-  clearBackTo(tagNames, targetNS) {
-    const idx = this._indexOfTagNames(tagNames, targetNS);
-    this.shortenToLength(idx + 1);
-  }
   clearBackToTableContext() {
-    this.clearBackTo(TABLE_CONTEXT, NS.HTML);
+    this.shortenToLength(this.indexOfTopmostOf(TABLE_CONTEXT) + 1);
   }
   clearBackToTableBodyContext() {
-    this.clearBackTo(TABLE_BODY_CONTEXT, NS.HTML);
+    this.shortenToLength(this.indexOfTopmostOf(TABLE_BODY_CONTEXT) + 1);
   }
   clearBackToTableRowContext() {
-    this.clearBackTo(TABLE_ROW_CONTEXT, NS.HTML);
+    this.shortenToLength(this.indexOfTopmostOf(TABLE_ROW_CONTEXT) + 1);
   }
   remove(element) {
     const idx = this._indexOf(element);
-    if (idx >= 0) {
-      if (idx === this.stackTop) {
-        this.pop();
-      } else {
-        this.items.splice(idx, 1);
-        this.tagIDs.splice(idx, 1);
-        this.stackTop--;
-        this._updateCurrentElement();
-        this.handler.onItemPop(element, false);
-      }
+    if (idx !== -1)
+      this.removeAt(idx);
+  }
+  /** Removes the open element at the slot `idx`; on an indexed stack, the elements above it keep their slots. */
+  removeAt(idx) {
+    if (idx === this.stackTop) {
+      this.pop();
+      return;
     }
+    const element = this.items[idx];
+    this.depth--;
+    if (this.indexed) {
+      const classes = this.keys[idx] < NAME_KEYS ? KEY_CLASSES[this.keys[idx]] : 0;
+      const belowIdx = this.below[idx];
+      const aboveIdx = this.above[idx];
+      this._unindex(idx);
+      this.items[idx] = void 0;
+      this.below[aboveIdx] = belowIdx;
+      if (belowIdx !== -1)
+        this.above[belowIdx] = aboveIdx;
+      if (classes !== 0) {
+        for (let i = aboveIdx; i !== -1; i = this.above[i]) {
+          this.specials[i] -= classes & SPECIAL;
+          this.listItemBoundaries[i] -= (classes & LIST_ITEM_BOUNDARY) >> 1;
+          this.scopeBoundaries[i] -= (classes & SCOPE) >> 2;
+        }
+      }
+      const html = belowIdx === -1 ? -1 : this.htmlSlots[belowIdx];
+      for (let i = aboveIdx; i !== -1 && this.htmlSlots[i] === idx; i = this.above[i]) {
+        this.htmlSlots[i] = html;
+      }
+    } else {
+      this.items.splice(idx, 1);
+      this.tagIDs.splice(idx, 1);
+      this.stackTop--;
+      this._updateCurrentElement();
+    }
+    this.handler.onItemPop(element, false);
   }
   //Search
   tryPeekProperlyNestedBodyElement() {
@@ -4465,110 +4847,76 @@ var OpenElementStack = class {
     return this._indexOf(element) > -1;
   }
   getCommonAncestor(element) {
-    const elementIdx = this._indexOf(element) - 1;
-    return elementIdx >= 0 ? this.items[elementIdx] : null;
+    const idx = this._indexOf(element);
+    const belowIdx = idx === -1 ? -1 : this.slotBelow(idx);
+    return belowIdx === -1 ? null : this.items[belowIdx];
   }
   isRootHtmlElementCurrent() {
     return this.stackTop === 0 && this.tagIDs[0] === TAG_ID.HTML;
   }
   //Element in scope
-  hasInDynamicScope(tagName, htmlScope) {
-    for (let i = this.stackTop; i >= 0; i--) {
-      const tn = this.tagIDs[i];
-      switch (this.treeAdapter.getNamespaceURI(this.items[i])) {
-        case NS.HTML: {
-          if (tn === tagName)
-            return true;
-          if (htmlScope.has(tn))
-            return false;
-          break;
-        }
-        case NS.SVG: {
-          if (SCOPING_ELEMENTS_SVG.has(tn))
-            return false;
-          break;
-        }
-        case NS.MATHML: {
-          if (SCOPING_ELEMENTS_MATHML.has(tn))
-            return false;
-          break;
-        }
+  /**
+   * On an indexed stack: whether no element of the `scope` class is open above the slot `target`. A target that is not
+   * open is in scope only on a stack without such an element, as a scan from the top would end there.
+   */
+  _isInScope(target, scope) {
+    let boundary = -1;
+    switch (scope) {
+      case LIST_ITEM_SCOPE: {
+        boundary = Math.max(this.keyTops[TAG_ID.OL], this.keyTops[TAG_ID.UL]);
+        break;
       }
+      case BUTTON_SCOPE: {
+        boundary = this.keyTops[TAG_ID.BUTTON];
+        break;
+      }
+      case TABLE_SCOPE: {
+        boundary = Math.max(this.keyTops[TAG_ID.TABLE], this.keyTops[TAG_ID.HTML]);
+        return target === -1 ? boundary === -1 : target >= boundary;
+      }
+      default:
+    }
+    return target === -1 ? boundary === -1 && (this.stackTop === -1 || this.scopeBoundaries[this.stackTop] === 0) : target >= boundary && this.scopeBoundaries[this.stackTop] === this.scopeBoundaries[target];
+  }
+  /**
+   * On a stack that is not indexed: whether an HTML element with the tag, or one of the tags, and if passed the element
+   * itself, is open above every element of the `scope` class; true if neither is open.
+   */
+  _scanScope(tagID, tagIDs, scope, element) {
+    for (let i = this.stackTop; i >= 0; i--) {
+      const key = tagKey(this.treeAdapter.getNamespaceURI(this.items[i]), this.tagIDs[i]);
+      if (key === -1)
+        continue;
+      if ((tagIDs ? tagIDs.includes(key) : key === tagID) && (!element || this.items[i] === element))
+        return true;
+      if (KEY_CLASSES[key] & scope)
+        return false;
     }
     return true;
   }
-  hasInScope(tagName) {
-    return this.hasInDynamicScope(tagName, SCOPING_ELEMENTS_HTML);
+  /** If `element` is passed, only that element (which has to be a `tagName` element) is looked for. */
+  hasInScope(tagName, element) {
+    if (!this.indexed)
+      return this._scanScope(tagName, null, SCOPE, element);
+    return this._isInScope(element ? this._indexOf(element) : this.keyTops[tagName], SCOPE);
   }
   hasInListItemScope(tagName) {
-    return this.hasInDynamicScope(tagName, SCOPING_ELEMENTS_HTML_LIST);
+    return this.indexed ? this._isInScope(this.keyTops[tagName], LIST_ITEM_SCOPE) : this._scanScope(tagName, null, LIST_ITEM_SCOPE);
   }
   hasInButtonScope(tagName) {
-    return this.hasInDynamicScope(tagName, SCOPING_ELEMENTS_HTML_BUTTON);
+    return this.indexed ? this._isInScope(this.keyTops[tagName], BUTTON_SCOPE) : this._scanScope(tagName, null, BUTTON_SCOPE);
   }
   hasNumberedHeaderInScope() {
-    for (let i = this.stackTop; i >= 0; i--) {
-      const tn = this.tagIDs[i];
-      switch (this.treeAdapter.getNamespaceURI(this.items[i])) {
-        case NS.HTML: {
-          if (NUMBERED_HEADERS.has(tn))
-            return true;
-          if (SCOPING_ELEMENTS_HTML.has(tn))
-            return false;
-          break;
-        }
-        case NS.SVG: {
-          if (SCOPING_ELEMENTS_SVG.has(tn))
-            return false;
-          break;
-        }
-        case NS.MATHML: {
-          if (SCOPING_ELEMENTS_MATHML.has(tn))
-            return false;
-          break;
-        }
-      }
-    }
-    return true;
+    return this.indexed ? this._isInScope(this.indexOfTopmostOf(NUMBERED_HEADERS2), SCOPE) : this._scanScope(TAG_ID.UNKNOWN, NUMBERED_HEADERS2, SCOPE);
   }
   hasInTableScope(tagName) {
-    for (let i = this.stackTop; i >= 0; i--) {
-      if (this.treeAdapter.getNamespaceURI(this.items[i]) !== NS.HTML) {
-        continue;
-      }
-      switch (this.tagIDs[i]) {
-        case tagName: {
-          return true;
-        }
-        case TAG_ID.TABLE:
-        case TAG_ID.HTML: {
-          return false;
-        }
-      }
-    }
-    return true;
+    return this.indexed ? this._isInScope(this.keyTops[tagName], TABLE_SCOPE) : this._scanScope(tagName, null, TABLE_SCOPE);
   }
   hasTableBodyContextInTableScope() {
-    for (let i = this.stackTop; i >= 0; i--) {
-      if (this.treeAdapter.getNamespaceURI(this.items[i]) !== NS.HTML) {
-        continue;
-      }
-      switch (this.tagIDs[i]) {
-        case TAG_ID.TBODY:
-        case TAG_ID.THEAD:
-        case TAG_ID.TFOOT: {
-          return true;
-        }
-        case TAG_ID.TABLE:
-        case TAG_ID.HTML: {
-          return false;
-        }
-      }
-    }
-    return true;
+    return this.indexed ? this._isInScope(this.indexOfTopmostOf(TABLE_BODIES), TABLE_SCOPE) : this._scanScope(TAG_ID.UNKNOWN, TABLE_BODIES, TABLE_SCOPE);
   }
   hasInSelectScope(tagName) {
-    for (let i = this.stackTop; i >= 0; i--) {
+    for (let i = this.stackTop; i >= 0; i = this.slotBelow(i)) {
       if (this.treeAdapter.getNamespaceURI(this.items[i]) !== NS.HTML) {
         continue;
       }
@@ -4589,17 +4937,17 @@ var OpenElementStack = class {
   }
   //Implied end tags
   generateImpliedEndTags() {
-    while (this.currentTagId !== void 0 && IMPLICIT_END_TAG_REQUIRED.has(this.currentTagId)) {
+    while (this.currentTagId !== void 0 && IMPLICIT_END_TAG_REQUIRED.has(this.currentTagId) && this.treeAdapter.getNamespaceURI(this.current) === NS.HTML) {
       this.pop();
     }
   }
   generateImpliedEndTagsThoroughly() {
-    while (this.currentTagId !== void 0 && IMPLICIT_END_TAG_REQUIRED_THOROUGHLY.has(this.currentTagId)) {
+    while (this.currentTagId !== void 0 && IMPLICIT_END_TAG_REQUIRED_THOROUGHLY.has(this.currentTagId) && this.treeAdapter.getNamespaceURI(this.current) === NS.HTML) {
       this.pop();
     }
   }
   generateImpliedEndTagsWithExclusion(exclusionId) {
-    while (this.currentTagId !== void 0 && this.currentTagId !== exclusionId && IMPLICIT_END_TAG_REQUIRED_THOROUGHLY.has(this.currentTagId)) {
+    while (this.currentTagId !== void 0 && this.currentTagId !== exclusionId && IMPLICIT_END_TAG_REQUIRED_THOROUGHLY.has(this.currentTagId) && this.treeAdapter.getNamespaceURI(this.current) === NS.HTML) {
       this.pop();
     }
   }
@@ -4612,80 +4960,136 @@ var EntryType;
   EntryType2[EntryType2["Marker"] = 0] = "Marker";
   EntryType2[EntryType2["Element"] = 1] = "Element";
 })(EntryType || (EntryType = {}));
-var MARKER = { type: EntryType.Marker };
 var FormattingElementList = class {
-  constructor(treeAdapter) {
-    this.treeAdapter = treeAdapter;
-    this.entries = [];
+  constructor() {
+    this.newest = null;
     this.bookmark = null;
+    this.index = null;
+    this.elementEntries = /* @__PURE__ */ new Map();
   }
-  //Noah Ark's condition
-  //OPTIMIZATION: at first we try to find possible candidates for exclusion using
-  //lightweight heuristics without thorough attributes check.
-  _getNoahArkConditionCandidates(newElement, neAttrs) {
-    const candidates = [];
-    const neAttrsLength = neAttrs.length;
-    const neTagName = this.treeAdapter.getTagName(newElement);
-    const neNamespaceURI = this.treeAdapter.getNamespaceURI(newElement);
-    for (let i = 0; i < this.entries.length; i++) {
-      const entry = this.entries[i];
-      if (entry.type === EntryType.Marker) {
-        break;
-      }
-      const { element } = entry;
-      if (this.treeAdapter.getTagName(element) === neTagName && this.treeAdapter.getNamespaceURI(element) === neNamespaceURI) {
-        const elementAttrs = this.treeAdapter.getAttrList(element);
-        if (elementAttrs.length === neAttrsLength) {
-          candidates.push({ idx: i, attrs: elementAttrs });
-        }
-      }
+  /** Returns the entry's ark, or null if the entries after the last marker are not indexed. */
+  _insertElementEntry(element, token, older) {
+    const newer = older === null ? null : older.newer;
+    const entry = {
+      type: EntryType.Element,
+      element,
+      token,
+      older,
+      newer,
+      ark: null,
+      olderSameTag: null,
+      newerSameTag: null
+    };
+    if (newer === null) {
+      this.newest = entry;
+    } else {
+      newer.older = entry;
     }
-    return candidates;
+    if (older !== null) {
+      older.newer = entry;
+    }
+    return this.index === null ? null : this._addToIndex(this.index, entry);
   }
-  _ensureNoahArkCondition(newElement) {
-    if (this.entries.length < NOAH_ARK_CAPACITY)
-      return;
-    const neAttrs = this.treeAdapter.getAttrList(newElement);
-    const candidates = this._getNoahArkConditionCandidates(newElement, neAttrs);
-    if (candidates.length < NOAH_ARK_CAPACITY)
-      return;
-    const neAttrsMap = new Map(neAttrs.map((neAttr) => [neAttr.name, neAttr.value]));
-    let validCandidates = 0;
-    for (let i = 0; i < candidates.length; i++) {
-      const candidate = candidates[i];
-      if (candidate.attrs.every((cAttr) => neAttrsMap.get(cAttr.name) === cAttr.value)) {
-        validCandidates += 1;
-        if (validCandidates >= NOAH_ARK_CAPACITY) {
-          this.entries.splice(candidate.idx, 1);
-        }
-      }
+  _addToIndex(index, entry) {
+    const { tagName, attrs } = entry.token;
+    const key = tagName + attrs.map(({ name, value }) => `\0${name}\0${value}`).sort().join("");
+    let ark = index.arks.get(key);
+    if (ark === void 0) {
+      ark = { entries: [], key };
+      index.arks.set(key, ark);
     }
+    ark.entries.push(entry);
+    entry.ark = ark;
+    this.elementEntries.set(entry.element, entry);
+    let head = index.tagNames.get(tagName);
+    if (head === void 0) {
+      head = { olderSameTag: null };
+      index.tagNames.set(tagName, head);
+    }
+    entry.olderSameTag = head.olderSameTag;
+    entry.newerSameTag = head;
+    if (head.olderSameTag !== null) {
+      head.olderSameTag.newerSameTag = entry;
+    }
+    head.olderSameTag = entry;
+    return ark;
   }
   //Mutations
   insertMarker() {
-    this.entries.unshift(MARKER);
+    if (this.index === null) {
+      for (let entry = this.newest; entry !== null && entry.type === EntryType.Element; entry = entry.older) {
+        this.elementEntries.set(entry.element, entry);
+      }
+    }
+    const marker = {
+      type: EntryType.Marker,
+      older: this.newest,
+      newer: null,
+      outerIndex: this.index
+    };
+    if (this.newest !== null) {
+      this.newest.newer = marker;
+    }
+    this.newest = marker;
+    this.index = null;
   }
   pushElement(element, token) {
-    this._ensureNoahArkCondition(element);
-    this.entries.unshift({
-      type: EntryType.Element,
-      element,
-      token
-    });
+    if (this.index === null) {
+      let oldest = null;
+      let count = 0;
+      for (let entry = this.newest; entry !== null && entry.type === EntryType.Element; entry = entry.older) {
+        oldest = entry;
+        count++;
+      }
+      if (count >= NOAH_ARK_CAPACITY) {
+        this.index = { arks: /* @__PURE__ */ new Map(), tagNames: /* @__PURE__ */ new Map() };
+        for (let entry = oldest; entry !== null && entry.type === EntryType.Element; entry = entry.newer) {
+          this._addToIndex(this.index, entry);
+        }
+      }
+    }
+    const ark = this._insertElementEntry(element, token, this.newest);
+    if (ark !== null && ark.entries.length > NOAH_ARK_CAPACITY) {
+      this.removeEntry(ark.entries[0]);
+    }
   }
   insertElementAfterBookmark(element, token) {
-    const bookmarkIdx = this.entries.indexOf(this.bookmark);
-    this.entries.splice(bookmarkIdx, 0, {
-      type: EntryType.Element,
-      element,
-      token
-    });
+    const { bookmark } = this;
+    this.bookmark = null;
+    this._insertElementEntry(element, token, bookmark);
   }
   removeEntry(entry) {
-    const entryIndex = this.entries.indexOf(entry);
-    if (entryIndex !== -1) {
-      this.entries.splice(entryIndex, 1);
+    var _a;
+    if (entry.newer === null ? this.newest !== entry : entry.newer.older !== entry) {
+      return;
     }
+    this.elementEntries.delete(entry.element);
+    if (entry.newer === null) {
+      this.newest = entry.older;
+    } else {
+      entry.newer.older = entry.older;
+    }
+    if (entry.older !== null) {
+      entry.older.newer = entry.newer;
+    }
+    if (entry.ark !== null) {
+      const { entries, key } = entry.ark;
+      entries.splice(entries.indexOf(entry), 1);
+      if (entries.length === 0)
+        (_a = this.index) === null || _a === void 0 ? void 0 : _a.arks.delete(key);
+    }
+    if (entry.newerSameTag !== null) {
+      entry.newerSameTag.olderSameTag = entry.olderSameTag;
+      if (entry.olderSameTag !== null) {
+        entry.olderSameTag.newerSameTag = entry.newerSameTag;
+      }
+    }
+  }
+  replaceElement(entry, element) {
+    if (this.elementEntries.delete(entry.element)) {
+      this.elementEntries.set(element, entry);
+    }
+    entry.element = element;
   }
   /**
    * Clears the list of formatting elements up to the last marker.
@@ -4693,24 +5097,43 @@ var FormattingElementList = class {
    * @see https://html.spec.whatwg.org/multipage/parsing.html#clear-the-list-of-active-formatting-elements-up-to-the-last-marker
    */
   clearToLastMarker() {
-    const markerIdx = this.entries.indexOf(MARKER);
-    if (markerIdx === -1) {
-      this.entries.length = 0;
-    } else {
-      this.entries.splice(0, markerIdx + 1);
+    let marker = this.newest;
+    for (; marker !== null && marker.type === EntryType.Element; marker = marker.older) {
+      this.elementEntries.delete(marker.element);
+    }
+    this.newest = marker === null ? null : marker.older;
+    this.index = marker === null ? null : marker.outerIndex;
+    if (this.newest !== null) {
+      this.newest.newer = null;
     }
   }
   //Search
   getElementEntryInScopeWithTagName(tagName) {
-    const entry = this.entries.find((entry2) => entry2.type === EntryType.Marker || this.treeAdapter.getTagName(entry2.element) === tagName);
-    return entry && entry.type === EntryType.Element ? entry : null;
+    var _a, _b;
+    if (this.index !== null) {
+      return (_b = (_a = this.index.tagNames.get(tagName)) === null || _a === void 0 ? void 0 : _a.olderSameTag) !== null && _b !== void 0 ? _b : null;
+    }
+    for (let entry = this.newest; entry !== null && entry.type === EntryType.Element; entry = entry.older) {
+      if (entry.token.tagName === tagName) {
+        return entry;
+      }
+    }
+    return null;
   }
   getElementEntry(element) {
-    return this.entries.find((entry) => entry.type === EntryType.Element && entry.element === element);
+    if (this.index === null) {
+      for (let entry = this.newest; entry !== null && entry.type === EntryType.Element; entry = entry.older) {
+        if (entry.element === element) {
+          return entry;
+        }
+      }
+    }
+    return this.elementEntries.get(element);
   }
 };
 
 // node_modules/parse5/dist/tree-adapters/default.js
+var attrListIndexes = /* @__PURE__ */ new WeakMap();
 var defaultTreeAdapter = {
   //Node construction
   createDocument() {
@@ -4756,8 +5179,9 @@ var defaultTreeAdapter = {
     newNode.parentNode = parentNode;
   },
   insertBefore(parentNode, newNode, referenceNode) {
-    const insertionIdx = parentNode.childNodes.indexOf(referenceNode);
-    parentNode.childNodes.splice(insertionIdx, 0, newNode);
+    const { childNodes } = parentNode;
+    const insertionIdx = childNodes[childNodes.length - 1] === referenceNode ? childNodes.length - 1 : childNodes.indexOf(referenceNode);
+    childNodes.splice(insertionIdx, 0, newNode);
     newNode.parentNode = parentNode;
   },
   setTemplateContent(templateElement, contentElement) {
@@ -4791,8 +5215,9 @@ var defaultTreeAdapter = {
   },
   detachNode(node) {
     if (node.parentNode) {
-      const idx = node.parentNode.childNodes.indexOf(node);
-      node.parentNode.childNodes.splice(idx, 1);
+      const { childNodes } = node.parentNode;
+      const idx = childNodes[childNodes.length - 1] === node ? childNodes.length - 1 : childNodes.indexOf(node);
+      childNodes.splice(idx, 1);
       node.parentNode = null;
     }
   },
@@ -4807,19 +5232,49 @@ var defaultTreeAdapter = {
     defaultTreeAdapter.appendChild(parentNode, defaultTreeAdapter.createTextNode(text));
   },
   insertTextBefore(parentNode, text, referenceNode) {
-    const prevNode = parentNode.childNodes[parentNode.childNodes.indexOf(referenceNode) - 1];
+    const { childNodes } = parentNode;
+    const referenceIdx = childNodes[childNodes.length - 1] === referenceNode ? childNodes.length - 1 : childNodes.indexOf(referenceNode);
+    const prevNode = childNodes[referenceIdx - 1];
     if (prevNode && defaultTreeAdapter.isTextNode(prevNode)) {
       prevNode.value += text;
     } else {
       defaultTreeAdapter.insertBefore(parentNode, defaultTreeAdapter.createTextNode(text), referenceNode);
     }
   },
+  /**
+   * Keeps the recipient's names between merges as a map from name to position. The map is rebuilt when the list changed
+   * length or has a repeated name, or when a merged name it holds no longer names the entry at that position. A name that
+   * other code gives an existing entry between two merges is missed otherwise, and merging it appends it a second time.
+   */
   adoptAttributes(recipient, attrs) {
-    const recipientAttrsMap = new Set(recipient.attrs.map((attr2) => attr2.name));
+    if (attrs.length === 0 || attrs === recipient.attrs)
+      return;
+    const cached = attrListIndexes.get(recipient.attrs);
+    const isIndexed = (cached === null || cached === void 0 ? void 0 : cached.size) === recipient.attrs.length && attrs.every(({ name }) => {
+      var _a;
+      const index = cached.get(name);
+      return index === void 0 || ((_a = recipient.attrs[index]) === null || _a === void 0 ? void 0 : _a.name) === name;
+    });
+    const recipientAttrsMap = isIndexed ? cached : /* @__PURE__ */ new Map();
+    if (!isIndexed) {
+      for (let i = 0; i < recipient.attrs.length; i++) {
+        const attr2 = recipient.attrs[i];
+        if (attr2 !== void 0)
+          recipientAttrsMap.set(attr2.name, i);
+      }
+      attrListIndexes.set(recipient.attrs, recipientAttrsMap);
+    }
+    const adoptedFrom = recipient.attrs.length;
     for (let j = 0; j < attrs.length; j++) {
       if (!recipientAttrsMap.has(attrs[j].name)) {
         recipient.attrs.push(attrs[j]);
       }
+    }
+    for (let j = adoptedFrom; j < recipient.attrs.length; j++) {
+      recipientAttrsMap.set(recipient.attrs[j].name, j);
+    }
+    if (recipientAttrsMap.size !== recipient.attrs.length) {
+      attrListIndexes.delete(recipient.attrs);
     }
   },
   //Tree traversing
@@ -5212,7 +5667,25 @@ function isIntegrationPoint(tn, ns, attrs, foreignNS) {
 }
 
 // node_modules/parse5/dist/parser/index.js
+var INSERTION_MODE_TAGS = [
+  TAG_ID.TR,
+  TAG_ID.TBODY,
+  TAG_ID.THEAD,
+  TAG_ID.TFOOT,
+  TAG_ID.CAPTION,
+  TAG_ID.COLGROUP,
+  TAG_ID.TABLE,
+  TAG_ID.FRAMESET,
+  TAG_ID.SELECT,
+  TAG_ID.TEMPLATE,
+  TAG_ID.TD,
+  TAG_ID.TH,
+  TAG_ID.HEAD,
+  TAG_ID.BODY,
+  TAG_ID.HTML
+];
 var HIDDEN_INPUT_TYPE = "hidden";
+var EMPTY_ATTRS = [];
 var AA_OUTER_LOOP_ITER = 8;
 var AA_INNER_LOOP_ITER = 3;
 var InsertionMode;
@@ -5284,7 +5757,7 @@ var Parser = class {
     }
     this.document = document !== null && document !== void 0 ? document : this.treeAdapter.createDocument();
     this.tokenizer = new Tokenizer(this.options, this);
-    this.activeFormattingElements = new FormattingElementList(this.treeAdapter);
+    this.activeFormattingElements = new FormattingElementList();
     this.fragmentContextID = fragmentContext ? getTagID(this.treeAdapter.getTagName(fragmentContext)) : TAG_ID.UNKNOWN;
     this._setContextModes(fragmentContext !== null && fragmentContext !== void 0 ? fragmentContext : this.document, this.fragmentContextID);
     this.openElements = new OpenElementStack(this.document, this.treeAdapter, this);
@@ -5304,7 +5777,7 @@ var Parser = class {
     const documentMock = opts.treeAdapter.createElement("documentmock", NS.HTML, []);
     const parser = new this(opts, documentMock, fragmentContext);
     if (parser.fragmentContextID === TAG_ID.TEMPLATE) {
-      parser.tmplInsertionModeStack.unshift(InsertionMode.IN_TEMPLATE);
+      parser.tmplInsertionModeStack.push(InsertionMode.IN_TEMPLATE);
     }
     parser._initTokenizerForFragmentParsing();
     parser._insertFakeRootElement();
@@ -5346,11 +5819,12 @@ var Parser = class {
   }
   /** @internal */
   onItemPop(node, isTop) {
-    var _a, _b;
+    var _a, _b, _c;
     if (this.options.sourceCodeLocationInfo) {
       this._setEndLocation(node, this.currentToken);
     }
     (_b = (_a = this.treeAdapter).onItemPop) === null || _b === void 0 ? void 0 : _b.call(_a, node, this.openElements.current);
+    (_c = this.annotationXmlIntegrationPoints) === null || _c === void 0 ? void 0 : _c.delete(node);
     if (isTop) {
       let current;
       let currentTagId;
@@ -5389,7 +5863,7 @@ var Parser = class {
   _findFormInFragmentContext() {
     let node = this.fragmentContext;
     while (node) {
-      if (this.treeAdapter.getTagName(node) === TAG_NAMES.FORM) {
+      if (this.treeAdapter.getTagName(node) === TAG_NAMES.FORM && this.treeAdapter.getNamespaceURI(node) === NS.HTML) {
         this.formElement = node;
         break;
       }
@@ -5559,8 +6033,11 @@ var Parser = class {
   }
   /** @protected */
   _adoptNodes(donor, recipient) {
-    for (let child = this.treeAdapter.getFirstChild(donor); child; child = this.treeAdapter.getFirstChild(donor)) {
-      this.treeAdapter.detachNode(child);
+    const children = [...this.treeAdapter.getChildNodes(donor)];
+    for (let i = children.length - 1; i >= 0; i--) {
+      this.treeAdapter.detachNode(children[i]);
+    }
+    for (const child of children) {
       this.treeAdapter.appendChild(recipient, child);
     }
   }
@@ -5645,25 +6122,31 @@ var Parser = class {
       }
     }
   }
-  //Integration points
   /** @protected */
   _isIntegrationPoint(tid, element, foreignNS) {
+    var _a;
     const ns = this.treeAdapter.getNamespaceURI(element);
-    const attrs = this.treeAdapter.getAttrList(element);
-    return isIntegrationPoint(tid, ns, attrs, foreignNS);
+    if (tid === TAG_ID.ANNOTATION_XML && ns === NS.MATHML && foreignNS !== NS.MATHML) {
+      const verdicts = (_a = this.annotationXmlIntegrationPoints) !== null && _a !== void 0 ? _a : this.annotationXmlIntegrationPoints = /* @__PURE__ */ new Map();
+      let isIntegrationPoint2 = verdicts.get(element);
+      if (isIntegrationPoint2 === void 0) {
+        isIntegrationPoint2 = isIntegrationPoint(tid, ns, this.treeAdapter.getAttrList(element));
+        verdicts.set(element, isIntegrationPoint2);
+      }
+      return isIntegrationPoint2;
+    }
+    return isIntegrationPoint(tid, ns, EMPTY_ATTRS, foreignNS);
   }
   //Active formatting elements reconstruction
   /** @protected */
   _reconstructActiveFormattingElements() {
-    const listLength = this.activeFormattingElements.entries.length;
-    if (listLength) {
-      const endIndex = this.activeFormattingElements.entries.findIndex((entry) => entry.type === EntryType.Marker || this.openElements.contains(entry.element));
-      const unopenIdx = endIndex === -1 ? listLength - 1 : endIndex - 1;
-      for (let i = unopenIdx; i >= 0; i--) {
-        const entry = this.activeFormattingElements.entries[i];
-        this._insertElement(entry.token, this.treeAdapter.getNamespaceURI(entry.element));
-        entry.element = this.openElements.current;
-      }
+    let oldest = null;
+    for (let entry = this.activeFormattingElements.newest; entry !== null && entry.type === EntryType.Element && !this.openElements.contains(entry.element); entry = entry.older) {
+      oldest = entry;
+    }
+    for (let entry = oldest; entry !== null && entry.type === EntryType.Element; entry = entry.newer) {
+      this._insertElement(entry.token, this.treeAdapter.getNamespaceURI(entry.element));
+      this.activeFormattingElements.replaceElement(entry, this.openElements.current);
     }
   }
   //Close elements
@@ -5682,8 +6165,11 @@ var Parser = class {
   //Insertion modes
   /** @protected */
   _resetInsertionMode() {
-    for (let i = this.openElements.stackTop; i >= 0; i--) {
-      switch (i === 0 && this.fragmentContext ? this.fragmentContextID : this.openElements.tagIDs[i]) {
+    const i = this.openElements.indexOfTopmostOf(INSERTION_MODE_TAGS);
+    const tn = i === 0 && this.fragmentContext ? this.fragmentContextID : this.openElements.tagIDs[i];
+    const node = i === 0 && this.fragmentContext ? this.fragmentContext : this.openElements.items[i];
+    if (node !== void 0 && this.treeAdapter.getNamespaceURI(node) === NS.HTML) {
+      switch (tn) {
         case TAG_ID.TR: {
           this.insertionMode = InsertionMode.IN_ROW;
           return;
@@ -5719,7 +6205,7 @@ var Parser = class {
           return;
         }
         case TAG_ID.TEMPLATE: {
-          this.insertionMode = this.tmplInsertionModeStack[0];
+          this.insertionMode = this.tmplInsertionModeStack[this.tmplInsertionModeStack.length - 1];
           return;
         }
         case TAG_ID.HTML: {
@@ -5748,14 +6234,10 @@ var Parser = class {
   /** @protected */
   _resetInsertionModeForSelect(selectIdx) {
     if (selectIdx > 0) {
-      for (let i = selectIdx - 1; i > 0; i--) {
-        const tn = this.openElements.tagIDs[i];
-        if (tn === TAG_ID.TEMPLATE) {
-          break;
-        } else if (tn === TAG_ID.TABLE) {
-          this.insertionMode = InsertionMode.IN_SELECT_IN_TABLE;
-          return;
-        }
+      const tableIdx = this.openElements.indexOfTopmost(TAG_ID.TABLE);
+      if (tableIdx > 0 && tableIdx > this.openElements.indexOfTopmost(TAG_ID.TEMPLATE)) {
+        this.insertionMode = InsertionMode.IN_SELECT_IN_TABLE;
+        return;
       }
     }
     this.insertionMode = InsertionMode.IN_SELECT;
@@ -5771,26 +6253,24 @@ var Parser = class {
   }
   /** @protected */
   _findFosterParentingLocation() {
-    for (let i = this.openElements.stackTop; i >= 0; i--) {
-      const openElement = this.openElements.items[i];
-      switch (this.openElements.tagIDs[i]) {
-        case TAG_ID.TEMPLATE: {
-          if (this.treeAdapter.getNamespaceURI(openElement) === NS.HTML) {
-            return { parent: this.treeAdapter.getTemplateContent(openElement), beforeElement: null };
-          }
-          break;
-        }
-        case TAG_ID.TABLE: {
-          const parent = this.treeAdapter.getParentNode(openElement);
-          if (parent) {
-            return { parent, beforeElement: openElement };
-          }
-          return { parent: this.openElements.items[i - 1], beforeElement: null };
-        }
-        default:
-      }
+    const { openElements } = this;
+    const tableIdx = openElements.indexOfTopmost(TAG_ID.TABLE);
+    const templateIdx = openElements.indexOfTopmost(TAG_ID.TEMPLATE);
+    if (templateIdx > tableIdx) {
+      return {
+        parent: this.treeAdapter.getTemplateContent(openElements.items[templateIdx]),
+        beforeElement: null
+      };
     }
-    return { parent: this.openElements.items[0], beforeElement: null };
+    if (tableIdx !== -1) {
+      const table2 = openElements.items[tableIdx];
+      const parent = this.treeAdapter.getParentNode(table2);
+      if (parent) {
+        return { parent, beforeElement: table2 };
+      }
+      return { parent: openElements.items[openElements.slotBelow(tableIdx)], beforeElement: null };
+    }
+    return { parent: openElements.items[0], beforeElement: null };
   }
   /** @protected */
   _fosterParentElement(element) {
@@ -6346,7 +6826,7 @@ function aaObtainFormattingElementEntry(p, token) {
     if (!p.openElements.contains(formattingElementEntry.element)) {
       p.activeFormattingElements.removeEntry(formattingElementEntry);
       formattingElementEntry = null;
-    } else if (!p.openElements.hasInScope(token.tagID)) {
+    } else if (!p.openElements.hasInScope(token.tagID, formattingElementEntry.element)) {
       formattingElementEntry = null;
     }
   } else {
@@ -6355,29 +6835,25 @@ function aaObtainFormattingElementEntry(p, token) {
   return formattingElementEntry;
 }
 function aaObtainFurthestBlock(p, formattingElementEntry) {
-  let furthestBlock = null;
-  let idx = p.openElements.stackTop;
-  for (; idx >= 0; idx--) {
-    const element = p.openElements.items[idx];
-    if (element === formattingElementEntry.element) {
-      break;
-    }
-    if (p._isSpecialElement(element, p.openElements.tagIDs[idx])) {
-      furthestBlock = element;
+  const { openElements } = p;
+  const formattingIdx = openElements._indexOf(formattingElementEntry.element);
+  for (let idx = openElements.slotAbove(formattingIdx); idx !== -1; idx = openElements.slotAbove(idx)) {
+    if (p._isSpecialElement(openElements.items[idx], openElements.tagIDs[idx])) {
+      return idx;
     }
   }
-  if (!furthestBlock) {
-    p.openElements.shortenToLength(Math.max(idx, 0));
-    p.activeFormattingElements.removeEntry(formattingElementEntry);
-  }
-  return furthestBlock;
+  openElements.shortenToLength(formattingIdx);
+  p.activeFormattingElements.removeEntry(formattingElementEntry);
+  return -1;
 }
-function aaInnerLoop(p, furthestBlock, formattingElement) {
+function aaInnerLoop(p, furthestBlockIdx, formattingElement) {
+  const furthestBlock = p.openElements.items[furthestBlockIdx];
   let lastElement = furthestBlock;
-  let nextElement = p.openElements.getCommonAncestor(furthestBlock);
+  let nextIdx = p.openElements.slotBelow(furthestBlockIdx);
   const intendedParent = p.openElements.getCommonAncestor(formattingElement);
-  for (let i = 0, element = nextElement; element !== formattingElement; i++, element = nextElement) {
-    nextElement = p.openElements.getCommonAncestor(element);
+  for (let i = 0, idx = nextIdx; p.openElements.items[idx] !== formattingElement; i++, idx = nextIdx) {
+    let element = p.openElements.items[idx];
+    nextIdx = p.openElements.slotBelow(idx);
     const elementEntry = p.activeFormattingElements.getElementEntry(element);
     const counterOverflow = elementEntry && i >= AA_INNER_LOOP_ITER;
     const shouldRemoveFromOpenElements = !elementEntry || counterOverflow;
@@ -6385,7 +6861,7 @@ function aaInnerLoop(p, furthestBlock, formattingElement) {
       if (counterOverflow) {
         p.activeFormattingElements.removeEntry(elementEntry);
       }
-      p.openElements.remove(element);
+      p.openElements.removeAt(idx);
     } else {
       element = aaRecreateElementFromEntry(p, elementEntry, intendedParent);
       if (lastElement === furthestBlock) {
@@ -6402,7 +6878,7 @@ function aaRecreateElementFromEntry(p, elementEntry, intendedParent) {
   const ns = p.treeAdapter.getNamespaceURI(elementEntry.element);
   const newElement = p._createElement(elementEntry.token.tagName, ns, elementEntry.token.attrs, intendedParent);
   p.openElements.replace(elementEntry.element, newElement);
-  elementEntry.element = newElement;
+  p.activeFormattingElements.replaceElement(elementEntry, newElement);
   return newElement;
 }
 function aaInsertLastNodeInCommonAncestor(p, commonAncestor, lastElement) {
@@ -6426,21 +6902,31 @@ function aaReplaceFormattingElement(p, furthestBlock, formattingElementEntry) {
   p.treeAdapter.appendChild(furthestBlock, newElement);
   p.activeFormattingElements.insertElementAfterBookmark(newElement, token);
   p.activeFormattingElements.removeEntry(formattingElementEntry);
-  p.openElements.remove(formattingElementEntry.element);
-  p.openElements.insertAfter(furthestBlock, newElement, token.tagID);
+  const formattingIdx = p.openElements._indexOf(formattingElementEntry.element);
+  let furthestBlockIdx = p.openElements.slotAbove(formattingIdx);
+  while (p.openElements.items[furthestBlockIdx] !== furthestBlock) {
+    furthestBlockIdx = p.openElements.slotAbove(furthestBlockIdx);
+  }
+  p.openElements.replaceFormattingElement(formattingIdx, furthestBlockIdx, newElement, token.tagID);
 }
 function callAdoptionAgency(p, token) {
+  const { current, currentTagId } = p.openElements;
+  if (currentTagId === token.tagID && p.treeAdapter.getNamespaceURI(current) === NS.HTML && !p.activeFormattingElements.getElementEntry(current)) {
+    p.openElements.pop();
+    return;
+  }
   for (let i = 0; i < AA_OUTER_LOOP_ITER; i++) {
     const formattingElementEntry = aaObtainFormattingElementEntry(p, token);
     if (!formattingElementEntry) {
       break;
     }
-    const furthestBlock = aaObtainFurthestBlock(p, formattingElementEntry);
-    if (!furthestBlock) {
+    const furthestBlockIdx = aaObtainFurthestBlock(p, formattingElementEntry);
+    if (furthestBlockIdx === -1) {
       break;
     }
+    const furthestBlock = p.openElements.items[furthestBlockIdx];
     p.activeFormattingElements.bookmark = formattingElementEntry;
-    const lastElement = aaInnerLoop(p, furthestBlock, formattingElementEntry.element);
+    const lastElement = aaInnerLoop(p, furthestBlockIdx, formattingElementEntry.element);
     const commonAncestor = p.openElements.getCommonAncestor(formattingElementEntry.element);
     p.treeAdapter.detachNode(lastElement);
     if (commonAncestor)
@@ -6461,7 +6947,7 @@ function stopParsing(p, token) {
   p.stopped = true;
   if (token.location) {
     const target = p.fragmentContext ? 0 : 2;
-    for (let i = p.openElements.stackTop; i >= target; i--) {
+    for (let i = p.openElements.stackTop; i >= target; i = p.openElements.slotBelow(i)) {
       p._setEndLocation(p.openElements.items[i], token);
     }
     if (!p.fragmentContext && p.openElements.stackTop >= 0) {
@@ -6587,7 +7073,7 @@ function startTagInHead(p, token) {
       p.activeFormattingElements.insertMarker();
       p.framesetOk = false;
       p.insertionMode = InsertionMode.IN_TEMPLATE;
-      p.tmplInsertionModeStack.unshift(InsertionMode.IN_TEMPLATE);
+      p.tmplInsertionModeStack.push(InsertionMode.IN_TEMPLATE);
       break;
     }
     case TAG_ID.HEAD: {
@@ -6629,7 +7115,7 @@ function templateEndTagInHead(p, token) {
     }
     p.openElements.popUntilTagNamePopped(TAG_ID.TEMPLATE);
     p.activeFormattingElements.clearToLastMarker();
-    p.tmplInsertionModeStack.shift();
+    p.tmplInsertionModeStack.pop();
     p._resetInsertionMode();
   } else {
     p._err(token, ERR.endTagWithoutMatchingOpenElement);
@@ -6848,17 +7334,11 @@ function formStartTagInBody(p, token) {
 }
 function listItemStartTagInBody(p, token) {
   p.framesetOk = false;
-  const tn = token.tagID;
-  for (let i = p.openElements.stackTop; i >= 0; i--) {
-    const elementId = p.openElements.tagIDs[i];
-    if (tn === TAG_ID.LI && elementId === TAG_ID.LI || (tn === TAG_ID.DD || tn === TAG_ID.DT) && (elementId === TAG_ID.DD || elementId === TAG_ID.DT)) {
-      p.openElements.generateImpliedEndTagsWithExclusion(elementId);
-      p.openElements.popUntilTagNamePopped(elementId);
-      break;
-    }
-    if (elementId !== TAG_ID.ADDRESS && elementId !== TAG_ID.DIV && elementId !== TAG_ID.P && p._isSpecialElement(p.openElements.items[i], elementId)) {
-      break;
-    }
+  const idx = token.tagID === TAG_ID.LI ? p.openElements.indexOfTopmost(TAG_ID.LI) : Math.max(p.openElements.indexOfTopmost(TAG_ID.DD), p.openElements.indexOfTopmost(TAG_ID.DT));
+  if (idx !== -1 && !p.openElements.hasListItemBoundaryAbove(idx)) {
+    const elementId = p.openElements.tagIDs[idx];
+    p.openElements.generateImpliedEndTagsWithExclusion(elementId);
+    p.openElements.popUntilTagNamePopped(elementId);
   }
   if (p.openElements.hasInButtonScope(TAG_ID.P)) {
     p._closePElement();
@@ -7324,20 +7804,12 @@ function brEndTagInBody(p) {
   p.framesetOk = false;
 }
 function genericEndTagInBody(p, token) {
-  const tn = token.tagName;
   const tid = token.tagID;
-  for (let i = p.openElements.stackTop; i > 0; i--) {
-    const element = p.openElements.items[i];
-    const elementId = p.openElements.tagIDs[i];
-    if (tid === elementId && p.treeAdapter.getNamespaceURI(element) === NS.HTML && (tid !== TAG_ID.UNKNOWN || p.treeAdapter.getTagName(element) === tn)) {
-      p.openElements.generateImpliedEndTagsWithExclusion(tid);
-      if (p.openElements.stackTop >= i)
-        p.openElements.shortenToLength(i);
-      break;
-    }
-    if (p._isSpecialElement(element, elementId)) {
-      break;
-    }
+  const i = tid === TAG_ID.UNKNOWN ? p.openElements.indexOfTopmostByName(NS.HTML, token.tagName) : p.openElements.indexOfTopmost(tid);
+  if (i > 0 && !p.openElements.hasSpecialElementAbove(i)) {
+    p.openElements.generateImpliedEndTagsWithExclusion(tid);
+    if (p.openElements.stackTop >= i)
+      p.openElements.shortenToLength(i);
   }
 }
 function endTagInBody(p, token) {
@@ -7987,7 +8459,7 @@ function startTagInSelect(p, token) {
 function endTagInSelect(p, token) {
   switch (token.tagID) {
     case TAG_ID.OPTGROUP: {
-      if (p.openElements.stackTop > 0 && p.openElements.currentTagId === TAG_ID.OPTION && p.openElements.tagIDs[p.openElements.stackTop - 1] === TAG_ID.OPTGROUP) {
+      if (p.openElements.stackTop > 0 && p.openElements.currentTagId === TAG_ID.OPTION && p.openElements.tagIDs[p.openElements.slotBelow(p.openElements.stackTop)] === TAG_ID.OPTGROUP) {
         p.openElements.pop();
       }
       if (p.openElements.currentTagId === TAG_ID.OPTGROUP) {
@@ -8059,32 +8531,32 @@ function startTagInTemplate(p, token) {
     case TAG_ID.TBODY:
     case TAG_ID.TFOOT:
     case TAG_ID.THEAD: {
-      p.tmplInsertionModeStack[0] = InsertionMode.IN_TABLE;
+      p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_TABLE;
       p.insertionMode = InsertionMode.IN_TABLE;
       startTagInTable(p, token);
       break;
     }
     case TAG_ID.COL: {
-      p.tmplInsertionModeStack[0] = InsertionMode.IN_COLUMN_GROUP;
+      p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_COLUMN_GROUP;
       p.insertionMode = InsertionMode.IN_COLUMN_GROUP;
       startTagInColumnGroup(p, token);
       break;
     }
     case TAG_ID.TR: {
-      p.tmplInsertionModeStack[0] = InsertionMode.IN_TABLE_BODY;
+      p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_TABLE_BODY;
       p.insertionMode = InsertionMode.IN_TABLE_BODY;
       startTagInTableBody(p, token);
       break;
     }
     case TAG_ID.TD:
     case TAG_ID.TH: {
-      p.tmplInsertionModeStack[0] = InsertionMode.IN_ROW;
+      p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_ROW;
       p.insertionMode = InsertionMode.IN_ROW;
       startTagInRow(p, token);
       break;
     }
     default: {
-      p.tmplInsertionModeStack[0] = InsertionMode.IN_BODY;
+      p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_BODY;
       p.insertionMode = InsertionMode.IN_BODY;
       startTagInBody(p, token);
     }
@@ -8097,9 +8569,11 @@ function endTagInTemplate(p, token) {
 }
 function eofInTemplate(p, token) {
   if (p.openElements.tmplCount > 0) {
-    p.openElements.popUntilTagNamePopped(TAG_ID.TEMPLATE);
-    p.activeFormattingElements.clearToLastMarker();
-    p.tmplInsertionModeStack.shift();
+    do {
+      p.openElements.popUntilTagNamePopped(TAG_ID.TEMPLATE);
+      p.activeFormattingElements.clearToLastMarker();
+      p.tmplInsertionModeStack.pop();
+    } while (p.openElements.tmplCount > 0);
     p._resetInsertionMode();
     p.onEof(token);
   } else {
@@ -8247,18 +8721,17 @@ function endTagInForeignContent(p, token) {
     p._endTagOutsideForeignContent(token);
     return;
   }
-  for (let i = p.openElements.stackTop; i > 0; i--) {
-    const element = p.openElements.items[i];
-    if (p.treeAdapter.getNamespaceURI(element) === NS.HTML) {
-      p._endTagOutsideForeignContent(token);
-      break;
-    }
-    const tagName = p.treeAdapter.getTagName(element);
-    if (tagName.toLowerCase() === token.tagName) {
-      token.tagName = tagName;
-      p.openElements.shortenToLength(i);
-      break;
-    }
+  if (p.openElements.stackTop === 0)
+    return;
+  const { tagName } = token;
+  const adjustedTagName = SVG_TAG_NAMES_ADJUSTMENT_MAP.get(tagName);
+  const contextNs = p.fragmentContext ? p.treeAdapter.getNamespaceURI(p.fragmentContext) : NS.HTML;
+  const i = Math.max(p.openElements.indexOfTopmostByName(NS.SVG, tagName), p.openElements.indexOfTopmostByName(NS.MATHML, tagName), adjustedTagName === void 0 ? -1 : p.openElements.indexOfTopmostByName(NS.SVG, adjustedTagName), contextNs === NS.HTML || contextNs === NS.SVG || contextNs === NS.MATHML ? -1 : p.openElements.indexOfTopmostByName(contextNs, tagName));
+  if (i > p.openElements.indexOfTopmostHtmlElement()) {
+    token.tagName = p.treeAdapter.getTagName(p.openElements.items[i]);
+    p.openElements.shortenToLength(i);
+  } else {
+    p._endTagOutsideForeignContent(token);
   }
 }
 
@@ -8317,45 +8790,53 @@ function isVoidElement(node, options) {
 }
 var defaultOpts = { treeAdapter: defaultTreeAdapter, scriptingEnabled: true };
 function serialize(node, options) {
+  var _a;
   const opts = { ...defaultOpts, ...options };
   if (isVoidElement(node, opts)) {
     return "";
   }
-  return serializeChildNodes(node, opts);
+  const { treeAdapter } = opts;
+  const container = treeAdapter.isElementNode(node) && treeAdapter.getTagName(node) === TAG_NAMES.TEMPLATE && treeAdapter.getNamespaceURI(node) === NS.HTML ? treeAdapter.getTemplateContent(node) : node;
+  return serializeNodes((_a = treeAdapter.getChildNodes(container)) !== null && _a !== void 0 ? _a : [], opts);
 }
 function serializeOuter(node, options) {
   const opts = { ...defaultOpts, ...options };
-  return serializeNode(node, opts);
+  return serializeNodes([node], opts);
 }
-function serializeChildNodes(parentNode, options) {
+function serializeNodes(nodes, options) {
+  var _a;
+  const { treeAdapter } = options;
+  const stack = [];
   let html = "";
-  const container = options.treeAdapter.isElementNode(parentNode) && options.treeAdapter.getTagName(parentNode) === TAG_NAMES.TEMPLATE && options.treeAdapter.getNamespaceURI(parentNode) === NS.HTML ? options.treeAdapter.getTemplateContent(parentNode) : parentNode;
-  const childNodes = options.treeAdapter.getChildNodes(container);
-  if (childNodes) {
-    for (const currentNode of childNodes) {
-      html += serializeNode(currentNode, options);
+  let index = 0;
+  for (; ; ) {
+    if (index < nodes.length) {
+      const node = nodes[index++];
+      if (treeAdapter.isElementNode(node)) {
+        const tn = treeAdapter.getTagName(node);
+        html += `<${tn}${serializeAttributes(node, options)}>`;
+        const isHtml = treeAdapter.getNamespaceURI(node) === NS.HTML;
+        if (!(isHtml && VOID_ELEMENTS.has(tn))) {
+          stack.push({ nodes, index, endTag: `</${tn}>` });
+          nodes = (_a = treeAdapter.getChildNodes(isHtml && tn === TAG_NAMES.TEMPLATE ? treeAdapter.getTemplateContent(node) : node)) !== null && _a !== void 0 ? _a : [];
+          index = 0;
+        }
+      } else if (treeAdapter.isTextNode(node)) {
+        html += serializeTextNode(node, options);
+      } else if (treeAdapter.isCommentNode(node)) {
+        html += serializeCommentNode(node, options);
+      } else if (treeAdapter.isDocumentTypeNode(node)) {
+        html += serializeDocumentTypeNode(node, options);
+      }
+    } else {
+      const parent = stack.pop();
+      if (!parent) {
+        return html;
+      }
+      html += parent.endTag;
+      ({ nodes, index } = parent);
     }
   }
-  return html;
-}
-function serializeNode(node, options) {
-  if (options.treeAdapter.isElementNode(node)) {
-    return serializeElement(node, options);
-  }
-  if (options.treeAdapter.isTextNode(node)) {
-    return serializeTextNode(node, options);
-  }
-  if (options.treeAdapter.isCommentNode(node)) {
-    return serializeCommentNode(node, options);
-  }
-  if (options.treeAdapter.isDocumentTypeNode(node)) {
-    return serializeDocumentTypeNode(node, options);
-  }
-  return "";
-}
-function serializeElement(node, options) {
-  const tn = options.treeAdapter.getTagName(node);
-  return `<${tn}${serializeAttributes(node, options)}>${isVoidElement(node, options) ? "" : `${serializeChildNodes(node, options)}</${tn}>`}`;
 }
 function serializeAttributes(node, { treeAdapter }) {
   let html = "";
@@ -8438,7 +8919,7 @@ var INLINE = /* @__PURE__ */ new Set([
   "math",
   "svg"
 ]);
-var SPECIAL = /[\\*_`[\]<>|~$]/g;
+var SPECIAL2 = /[\\*_`[\]<>|~$]/g;
 var ENTITY_START = /&(?=#[0-9]+;|#[xX][0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)/g;
 var BLOCK_START = /^( *)([0-9]{1,9}(?=[.)])|[-+=#>])/;
 var BLOCK_TYPE = /^[A-Za-z0-9_+-]+$/;
@@ -8456,18 +8937,132 @@ function hasClass(el, name) {
 }
 function descendants(node) {
   const out = [];
-  if ("childNodes" in node) {
-    for (const child of node.childNodes) {
-      if (isElement(child)) {
-        out.push(child, ...descendants(child));
-      }
-    }
+  const stack = "childNodes" in node ? [...node.childNodes].reverse() : [];
+  for (let next = stack.pop(); next !== void 0; next = stack.pop()) {
+    if (!isElement(next))
+      continue;
+    out.push(next);
+    for (let i = next.childNodes.length - 1; i >= 0; i -= 1)
+      stack.push(next.childNodes[i]);
   }
   return out;
 }
+var NO_LEVEL = /* @__PURE__ */ new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+  "keygen",
+  "p",
+  "li",
+  "dt",
+  "dd",
+  "option",
+  "optgroup",
+  "tr",
+  "td",
+  "th",
+  "thead",
+  "tbody",
+  "tfoot",
+  "colgroup",
+  "caption",
+  "rb",
+  "rt",
+  "rtc",
+  "rp",
+  "html",
+  "head",
+  "body"
+]);
+var RAW_TEXT = /* @__PURE__ */ new Set(["script", "style", "textarea", "title", "xmp", "iframe", "noembed", "noframes", "noscript"]);
+function prescanHtmlDepth(html) {
+  const open = /* @__PURE__ */ new Map();
+  const lower = html.toLowerCase();
+  let depth = 0;
+  let at = 0;
+  for (; ; ) {
+    const lt = indexFrom(html, "<", at);
+    if (lt < 0)
+      return;
+    if (html.startsWith("!--", lt + 1)) {
+      const end = indexFrom(html, "-->", lt + 4);
+      if (end < 0)
+        return;
+      at = end + 3;
+      continue;
+    }
+    const tag = TAG.exec(html.slice(lt, lt + MAX_TAG_PROBE));
+    if (tag === null) {
+      at = lt + 1;
+      continue;
+    }
+    const closing = tag[1] === "/";
+    const name = tag[2].toLowerCase();
+    const gt = indexFrom(html, ">", lt + 1);
+    if (gt < 0)
+      return;
+    at = gt + 1;
+    if (closing) {
+      const n = open.get(name) ?? 0;
+      if (n > 0) {
+        open.set(name, n - 1);
+        depth -= 1;
+      }
+      continue;
+    }
+    if (RAW_TEXT.has(name)) {
+      const end = indexFrom(lower, `</${name}`, at);
+      if (end < 0)
+        return;
+      at = end;
+      continue;
+    }
+    if (NO_LEVEL.has(name) || html[gt - 1] === "/")
+      continue;
+    open.set(name, (open.get(name) ?? 0) + 1);
+    depth += 1;
+    if (depth > MAX_NESTING)
+      throw nestingError("page");
+  }
+}
+var TAG = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)/;
+var MAX_TAG_PROBE = 64;
+var IMPLIED = /* @__PURE__ */ new Set(["html", "head", "body"]);
+function checkHtmlDepth(root) {
+  const stack = [{ node: root, depth: 0 }];
+  for (let next = stack.pop(); next !== void 0; next = stack.pop()) {
+    const { node, depth } = next;
+    if (!("childNodes" in node))
+      continue;
+    for (const child of node.childNodes) {
+      if (!isElement(child))
+        continue;
+      const level = IMPLIED.has(child.tagName) ? depth : depth + 1;
+      if (level > MAX_NESTING)
+        throw nestingError("page");
+      stack.push({ node: child, depth: level });
+    }
+  }
+}
+function longestBacktickRun(text) {
+  let longest = 0;
+  for (const run of text.matchAll(/`+/g))
+    longest = Math.max(longest, run[0].length);
+  return longest;
+}
 function fenced(content, language) {
-  const longest = Math.max(0, ...(content.match(/`+/g) ?? []).map((run) => run.length));
-  const fence = "`".repeat(Math.max(3, longest + 1));
+  const fence = "`".repeat(Math.max(3, longestBacktickRun(content) + 1));
   return `${fence}${language}
 ${content}
 ${fence}`;
@@ -8523,7 +9118,7 @@ function svgAsset(el, ctx) {
   return `![](${ctx.assetPrefix}${name})`;
 }
 function escapeText2(value) {
-  return value.replace(SPECIAL, "\\$&").replace(ENTITY_START, "\\&");
+  return value.replace(SPECIAL2, "\\$&").replace(ENTITY_START, "\\&");
 }
 function escapeLineStarts(text) {
   return text.split("\\\n").map((line, i) => (i === 0 ? line : line.replace(/^ +/, "")).replace(BLOCK_START, (_m, sp, mark) => /^[0-9]/.test(mark) ? `${sp}${mark}\\` : `${sp}\\${mark}`)).join("\\\n");
@@ -8552,8 +9147,7 @@ function codeSpan(raw, inCell) {
   if (inCell) {
     text = text.replace(/\|/g, "\\|");
   }
-  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
-  const fence = "`".repeat(longest + 1);
+  const fence = "`".repeat(longestBacktickRun(text) + 1);
   const allSpace = /^ +$/.test(text);
   const pad = !allSpace && (text.startsWith("`") || text.endsWith("`") || text.startsWith(" ") && text.endsWith(" "));
   return pad ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
@@ -8792,7 +9386,9 @@ function collectFootnotes(el, ctx) {
   visit(el);
 }
 function convertHtml(html, options = {}) {
+  prescanHtmlDepth(html);
   const document = parse(html);
+  checkHtmlDepth(document);
   const ctx = {
     footnotes: [],
     assets: [],
@@ -8857,6 +9453,18 @@ function extensionForMime(mime) {
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/html/md.js
+var IMAGE_CONCURRENCY = 4;
+async function inPool(items, limit, task) {
+  let next = 0;
+  const runner = async () => {
+    while (next < items.length) {
+      const item = items[next];
+      next += 1;
+      await task(item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, runner));
+}
 function imagesIn(nodes, out) {
   for (const node of nodes) {
     if (!("tagName" in node))
@@ -8877,42 +9485,54 @@ function srcOf(el) {
   return { value: el.attrs[index].value, index };
 }
 async function convertPage(html, options) {
+  prescanHtmlDepth(html);
   const document = parse(html);
+  checkHtmlDepth(document);
   const assets = [];
   const warnings = [];
   const counter = { count: 0 };
+  const slots = [];
+  const remote = [];
   for (const el of imagesIn(document.childNodes, [])) {
     const src = srcOf(el);
     if (src === void 0)
       continue;
     const url = src.value;
-    let fetched;
     if (url.startsWith("data:")) {
       if (!options.downloadImages)
         continue;
-      fetched = decodeDataUrl(url);
+      slots.push({ el, index: src.index, outcome: Promise.resolve({ image: decodeDataUrl(url) }) });
     } else if (options.downloadImages) {
       if (!/^https?:\/\//i.test(url)) {
         warnings.push(`the image ${url} is not downloaded: only http and https images are fetched`);
         continue;
       }
-      if (options.allowNetwork !== "tex-bundles,images" || options.fetchImage === void 0) {
+      const fetchImage = options.fetchImage;
+      if (options.allowNetwork !== "tex-bundles,images" || fetchImage === void 0) {
         warnings.push(`the image ${url} is not downloaded: the network rule does not allow images`);
         continue;
       }
-      try {
-        fetched = await options.fetchImage(url);
-      } catch (err) {
-        warnings.push(`the image ${url} is not downloaded: ${err instanceof Error ? err.message : String(err)}`);
-        continue;
-      }
+      const outcome = new Promise((done) => remote.push({ url, fetch: fetchImage, done }));
+      slots.push({ el, index: src.index, outcome });
     }
+  }
+  await inPool(remote, IMAGE_CONCURRENCY, async (job) => {
+    try {
+      job.done({ image: await job.fetch(job.url) });
+    } catch (err) {
+      job.done({ failure: err instanceof Error ? err.message : String(err) });
+    }
+  });
+  for (const slot of slots) {
+    const { image: fetched, failure } = await slot.outcome;
+    if (failure !== void 0)
+      warnings.push(`the image ${slot.el.attrs[slot.index].value} is not downloaded: ${failure}`);
     if (fetched === void 0)
       continue;
     counter.count += 1;
     const name = `image-${counter.count}.${extensionForMime(fetched.mime)}`;
     assets.push({ name, bytes: fetched.bytes, mime: fetched.mime });
-    el.attrs[src.index] = { name: "src", value: name };
+    slot.el.attrs[slot.index] = { name: "src", value: name };
   }
   const converted = convertHtml(serialize(document), { counter });
   const svgAssets = converted.assets.map((a) => ({ name: a.name, bytes: a.data, mime: a.mediaType }));
@@ -8922,38 +9542,60 @@ async function convertPage(html, options) {
 // node_modules/@danielsimonjr/sciengjs/dist/html/fetch-image.js
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import { isIP as isIP2 } from "node:net";
+
+// node_modules/@danielsimonjr/sciengjs/dist/html/address.js
 import { isIP } from "node:net";
-var MAX_REDIRECTS = 3;
-var REDIRECT_STATUS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
-function isPrivateAddress(address) {
-  let addr = address.trim();
-  if (addr.length >= 2 && addr.startsWith("[") && addr.endsWith("]"))
-    addr = addr.slice(1, -1);
-  const kind = isIP(addr);
-  if (kind === 0)
-    return true;
-  if (kind === 4) {
-    const [a, b] = addr.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 169 && b === 254;
-  }
-  const h = ipv6Hextets(addr);
-  if (h === void 0)
-    return true;
-  if (h.slice(0, 7).every((x) => x === 0) && (h[7] === 0 || h[7] === 1))
-    return true;
-  if (h.slice(0, 5).every((x) => x === 0) && h[5] === 65535) {
-    return isPrivateAddress(`${h[6] >> 8}.${h[6] & 255}.${h[7] >> 8}.${h[7] & 255}`);
-  }
-  return (h[0] & 65024) === 64512 || (h[0] & 65472) === 65152;
+var BLOCKED_IPV4 = [
+  { prefix: "0.0.0.0", bits: 8, reason: "this network" },
+  { prefix: "10.0.0.0", bits: 8, reason: "private" },
+  { prefix: "100.64.0.0", bits: 10, reason: "shared address space (CGNAT)" },
+  { prefix: "127.0.0.0", bits: 8, reason: "loopback" },
+  { prefix: "169.254.0.0", bits: 16, reason: "link-local" },
+  { prefix: "172.16.0.0", bits: 12, reason: "private" },
+  { prefix: "192.0.0.0", bits: 24, reason: "IETF protocol assignments" },
+  { prefix: "192.0.2.0", bits: 24, reason: "documentation (TEST-NET-1)" },
+  { prefix: "192.31.196.0", bits: 24, reason: "AS112-v4" },
+  { prefix: "192.52.193.0", bits: 24, reason: "AMT" },
+  { prefix: "192.88.99.0", bits: 24, reason: "6to4 relay anycast" },
+  { prefix: "192.168.0.0", bits: 16, reason: "private" },
+  { prefix: "192.175.48.0", bits: 24, reason: "direct delegation AS112" },
+  { prefix: "198.18.0.0", bits: 15, reason: "benchmarking" },
+  { prefix: "198.51.100.0", bits: 24, reason: "documentation (TEST-NET-2)" },
+  { prefix: "203.0.113.0", bits: 24, reason: "documentation (TEST-NET-3)" },
+  { prefix: "224.0.0.0", bits: 4, reason: "multicast" },
+  { prefix: "240.0.0.0", bits: 4, reason: "reserved, and the limited broadcast address" }
+];
+var BLOCKED_IPV6 = [
+  { prefix: "::", bits: 96, reason: "unspecified, loopback and IPv4-compatible" },
+  { prefix: "::ffff:0:0:0", bits: 96, reason: "IPv4-translated" },
+  { prefix: "64:ff9b::", bits: 96, reason: "NAT64 well-known prefix" },
+  { prefix: "64:ff9b:1::", bits: 48, reason: "NAT64 local-use prefix" },
+  { prefix: "100::", bits: 64, reason: "discard-only" },
+  { prefix: "2001::", bits: 23, reason: "IETF protocol assignments, Teredo included" },
+  { prefix: "2001:db8::", bits: 32, reason: "documentation" },
+  { prefix: "3fff::", bits: 20, reason: "documentation" },
+  { prefix: "5f00::", bits: 16, reason: "segment routing SIDs" },
+  { prefix: "fc00::", bits: 7, reason: "unique-local" },
+  { prefix: "fe80::", bits: 10, reason: "link-local" },
+  { prefix: "fec0::", bits: 10, reason: "site-local (deprecated)" },
+  { prefix: "ff00::", bits: 8, reason: "multicast" }
+];
+function ipv4Value(addr) {
+  if (isIP(addr) !== 4)
+    return void 0;
+  return addr.split(".").reduce((acc, part) => acc << 8n | BigInt(Number(part)), 0n);
 }
-function ipv6Hextets(addr) {
+function ipv6Value(addr) {
   let s = addr.split("%")[0];
+  if (isIP(s) !== 6)
+    return void 0;
   if (s.includes(".")) {
     const colon = s.lastIndexOf(":");
-    const o = s.slice(colon + 1).split(".").map(Number);
-    if (o.length !== 4 || o.some((x) => !(x >= 0 && x <= 255)))
+    const v4 = ipv4Value(s.slice(colon + 1));
+    if (v4 === void 0)
       return void 0;
-    s = `${s.slice(0, colon + 1)}${(o[0] << 8 | o[1]).toString(16)}:${(o[2] << 8 | o[3]).toString(16)}`;
+    s = `${s.slice(0, colon + 1)}${(v4 >> 16n).toString(16)}:${(v4 & 0xffffn).toString(16)}`;
   }
   const dc = s.indexOf("::");
   let groups;
@@ -8964,16 +9606,42 @@ function ipv6Hextets(addr) {
     const right = s.slice(dc + 2) === "" ? [] : s.slice(dc + 2).split(":");
     groups = [...left, ...Array(8 - left.length - right.length).fill("0"), ...right];
   }
-  if (groups.length !== 8 || groups.some((g) => !/^[0-9a-fA-F]{1,4}$/.test(g)))
-    return void 0;
-  return groups.map((g) => parseInt(g, 16));
+  return groups.reduce((acc, g) => acc << 16n | BigInt(parseInt(g, 16)), 0n);
 }
+function inTable(value, table2, width, parse2) {
+  return table2.some((range) => {
+    const shift = BigInt(width - range.bits);
+    return value >> shift === parse2(range.prefix) >> shift;
+  });
+}
+var IPV4_MAPPED = 0xffffn;
+var SIX_TO_FOUR = 0x2002n;
+function isBlockedAddress(address) {
+  let addr = address.trim();
+  if (addr.length >= 2 && addr.startsWith("[") && addr.endsWith("]"))
+    addr = addr.slice(1, -1);
+  const v4 = ipv4Value(addr);
+  if (v4 !== void 0)
+    return inTable(v4, BLOCKED_IPV4, 32, ipv4Value);
+  const v6 = ipv6Value(addr);
+  if (v6 === void 0)
+    return true;
+  if (v6 >> 32n === IPV4_MAPPED)
+    return inTable(v6 & 0xffffffffn, BLOCKED_IPV4, 32, ipv4Value);
+  if (v6 >> 112n === SIX_TO_FOUR)
+    return inTable(v6 >> 80n & 0xffffffffn, BLOCKED_IPV4, 32, ipv4Value);
+  return inTable(v6, BLOCKED_IPV6, 128, ipv6Value);
+}
+
+// node_modules/@danielsimonjr/sciengjs/dist/html/fetch-image.js
+var MAX_REDIRECTS = 3;
+var REDIRECT_STATUS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
 function permitted(address, allowLoopback) {
   if (allowLoopback && (/^127\./.test(address) || address === "::1"))
     return true;
-  return !isPrivateAddress(address);
+  return !isBlockedAddress(address);
 }
-async function checkTarget(url, resolve, allowLoopback) {
+function checkTarget(url, allowLoopback) {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error(`only http and https images are fetched, not ${url.protocol}`);
   }
@@ -8981,14 +9649,21 @@ async function checkTarget(url, resolve, allowLoopback) {
   if (host === "localhost" || host.endsWith(".localhost")) {
     throw new Error(`the host ${host} is a private address`);
   }
-  const all = isIP(host) !== 0 ? [{ address: host }] : await resolve(host);
-  const bad = all.find((a) => !permitted(a.address, allowLoopback));
-  if (bad !== void 0)
-    throw new Error(`the host ${host} resolves to the private address ${bad.address}`);
+  if (isIP2(host) !== 0 && !permitted(host, allowLoopback))
+    throw new Error(`the host ${host} is a private address`);
 }
-function checkedLookup(resolve, allowLoopback) {
+function aborted(signal) {
+  return new Promise((_, reject) => {
+    const fail = () => reject(new Error("the lookup did not finish in time"));
+    if (signal.aborted)
+      fail();
+    else
+      signal.addEventListener("abort", fail, { once: true });
+  });
+}
+function checkedLookup(resolve, allowLoopback, signal) {
   return (hostname, options, callback) => {
-    resolve(hostname).then((all) => {
+    Promise.race([resolve(hostname), aborted(signal)]).then((all) => {
       if (all.length === 0)
         throw new Error(`the host ${hostname} has no address`);
       const bad = all.find((a) => !permitted(a.address, allowLoopback));
@@ -9039,36 +9714,45 @@ async function readCapped(reply, maxBytes) {
 }
 function createImageFetcher(opts) {
   const allowLoopback = opts.allowLoopback === true;
-  const lookup2 = checkedLookup(opts.lookup, allowLoopback);
   return async (raw) => {
-    const signal = AbortSignal.timeout(opts.timeoutMs);
-    let url = new URL(raw);
-    for (let hop = 0; ; hop += 1) {
-      await checkTarget(url, opts.lookup, allowLoopback);
-      const reply = await get(url, lookup2, signal);
-      const status = reply.statusCode ?? 0;
-      if (REDIRECT_STATUS.has(status)) {
-        reply.destroy();
-        const location = reply.headers.location;
-        if (location === void 0)
-          throw new Error(`HTTP ${status} with no location`);
-        if (hop >= MAX_REDIRECTS)
-          throw new Error(`more than ${MAX_REDIRECTS} redirects`);
-        url = new URL(location, url);
-        continue;
-      }
-      if (status < 200 || status > 299) {
-        reply.destroy();
-        throw new Error(`HTTP ${status}`);
-      }
-      const mime = (reply.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
-      if (!mime.startsWith("image/")) {
-        reply.destroy();
-        throw new Error(`the reply is ${mime === "" ? "of no type" : mime}, not an image`);
-      }
-      return { bytes: await readCapped(reply, opts.maxBytes), mime };
+    const signal = timeoutSignal(opts.timeoutMs);
+    try {
+      return await download(raw, opts, allowLoopback, signal);
+    } catch (err) {
+      if (signal.aborted)
+        throw new Error(`the download did not finish in time (${opts.timeoutMs} ms)`);
+      throw err;
     }
   };
+}
+async function download(raw, opts, allowLoopback, signal) {
+  const lookup2 = checkedLookup(opts.lookup, allowLoopback, signal);
+  let url = new URL(raw);
+  for (let hop = 0; ; hop += 1) {
+    checkTarget(url, allowLoopback);
+    const reply = await get(url, lookup2, signal);
+    const status = reply.statusCode ?? 0;
+    if (REDIRECT_STATUS.has(status)) {
+      reply.destroy();
+      const location = reply.headers.location;
+      if (location === void 0)
+        throw new Error(`HTTP ${status} with no location`);
+      if (hop >= MAX_REDIRECTS)
+        throw new Error(`more than ${MAX_REDIRECTS} redirects`);
+      url = new URL(location, url);
+      continue;
+    }
+    if (status < 200 || status > 299) {
+      reply.destroy();
+      throw new Error(`HTTP ${status}`);
+    }
+    const mime = (reply.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    if (!mime.startsWith("image/")) {
+      reply.destroy();
+      throw new Error(`the reply is ${mime === "" ? "of no type" : mime}, not an image`);
+    }
+    return { bytes: await readCapped(reply, opts.maxBytes), mime };
+  }
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/html/backend-md.js
@@ -9093,9 +9777,15 @@ async function render(request) {
   const warnings = [];
   if (options.browser) {
     const browser = browserPathOf(request.settings.browser);
-    const dom = await renderHtmlPage({ html, format: "dom", browser, timeoutMs: request.settings.timeoutMs });
+    const dom = await renderHtmlPage({
+      html,
+      format: "dom",
+      browser,
+      timeoutMs: request.settings.timeoutMs,
+      profileRemoveMs: request.settings.profileRemoveMs
+    });
     html = new TextDecoder().decode(dom.bytes);
-    warnings.push(...blockedWarnings(dom.blocked));
+    warnings.push(...blockedWarnings(dom.blocked, dom.blockedCount));
   }
   const page = await convertPage(html, {
     downloadImages: options.downloadImages,

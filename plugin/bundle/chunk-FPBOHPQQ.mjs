@@ -2,7 +2,7 @@ import { createRequire as __createRequire } from 'node:module';import { fileURLT
 import {
   THREE_MAIN_URL,
   THREE_MODULES
-} from "./chunk-UDEV2G2S.mjs";
+} from "./chunk-WKEI7PO3.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/viewer-script.js
 var VIEWER_SCRIPT = `
@@ -212,6 +212,9 @@ var PAGE_STYLE = "html,body{margin:0;height:100%;overflow:hidden;background:#f2f
 function escapeHtmlText(text) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+function jsonForScript(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
 function moduleOf(path) {
   const found = THREE_MODULES.find((m) => m.path === path);
   if (found === void 0)
@@ -224,7 +227,7 @@ function viewerPageHtml(glb, options = {}) {
   const integrity = {};
   for (const m of THREE_MODULES)
     integrity[m.url] = m.sri;
-  const importMap = JSON.stringify({ imports: { three: THREE_MAIN_URL }, integrity }).replace(/</g, "<");
+  const importMap = jsonForScript({ imports: { three: THREE_MAIN_URL }, integrity });
   const preload = THREE_MODULES.map((m) => `<link rel="modulepreload" href="${m.url}" integrity="${m.sri}" crossorigin="anonymous">`).join("");
   const script = VIEWER_SCRIPT.replace("@@ORBIT@@", orbit.url).replace("@@GLTF@@", loader.url).replace("@@GLB@@", Buffer.from(glb).toString("base64")).replace("@@CONTROLS@@", options.controls === false ? "false" : "true");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtmlText(options.title ?? "model")}</title><style>${PAGE_STYLE}</style><script type="importmap">${importMap}</script>${preload}</head><body><script type="module">${script}</script></body></html>`;

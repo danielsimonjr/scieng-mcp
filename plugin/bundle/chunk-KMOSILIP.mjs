@@ -1,15 +1,966 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
-  detectBundles,
+  count,
+  countRead,
+  indexFrom
+} from "./chunk-CW455UDL.mjs";
+import {
   findBundle,
   loadBundleBytes,
   loadBundles,
+  requestBundles,
   unpackBundle
-} from "./chunk-VHCRZQSZ.mjs";
+} from "./chunk-KZXYK7LB.mjs";
+import {
+  sanitizeSvg
+} from "./chunk-5GOVO7M7.mjs";
 import {
   RenderError,
   isRenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
+
+// node_modules/@danielsimonjr/sciengjs/dist/tex/libraries.json
+var libraries_default = {
+  tikz: {
+    "3d": [
+      "diagrams"
+    ],
+    angles: [
+      "tikzlibs"
+    ],
+    animations: [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    arrows: [
+      "diagrams"
+    ],
+    automata: [
+      "tikzlibs"
+    ],
+    babel: [
+      "tikzlibs"
+    ],
+    backgrounds: [
+      "diagrams"
+    ],
+    bending: [],
+    calc: [],
+    calendar: [
+      "tikzlibs-extra"
+    ],
+    cd: [
+      "diagrams"
+    ],
+    chains: [
+      "tikzlibs"
+    ],
+    circuits: [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    "circuits.ee": [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    "circuits.ee.IEC": [
+      "diagrams",
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    "circuits.logic": [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    "circuits.logic.CDH": [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    "circuits.logic.IEC": [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    "circuits.logic.US": [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ],
+    datavisualization: [
+      "diagrams",
+      "tikzlibs-extra"
+    ],
+    "datavisualization.3d": [
+      "diagrams",
+      "tikzlibs-extra"
+    ],
+    "datavisualization.barcharts": [
+      "diagrams",
+      "tikzlibs-extra"
+    ],
+    "datavisualization.formats.functions": [
+      "diagrams",
+      "tikzlibs-extra"
+    ],
+    "datavisualization.polar": [
+      "diagrams",
+      "tikzlibs-extra"
+    ],
+    "datavisualization.sparklines": [
+      "diagrams",
+      "tikzlibs-extra"
+    ],
+    decorations: [
+      "tikzlibs"
+    ],
+    "decorations.footprints": [
+      "tikzlibs"
+    ],
+    "decorations.fractals": [
+      "tikzlibs"
+    ],
+    "decorations.markings": [
+      "tikzlibs"
+    ],
+    "decorations.pathmorphing": [
+      "tikzlibs"
+    ],
+    "decorations.pathreplacing": [
+      "tikzlibs"
+    ],
+    "decorations.shapes": [
+      "tikzlibs"
+    ],
+    "decorations.text": [
+      "tikzlibs"
+    ],
+    er: [
+      "tikzlibs"
+    ],
+    fadings: [
+      "diagrams"
+    ],
+    fit: [
+      "tikzlibs"
+    ],
+    fixedpointarithmetic: [
+      "tikzlibs"
+    ],
+    folding: [
+      "tikzlibs-extra"
+    ],
+    fpu: [],
+    graphs: [
+      "tikzlibs"
+    ],
+    "graphs.standard": [
+      "tikzlibs"
+    ],
+    hobby: [
+      "diagrams"
+    ],
+    intersections: [
+      "tikzlibs"
+    ],
+    lindenmayersystems: [
+      "tikzlibs"
+    ],
+    math: [
+      "tikzlibs"
+    ],
+    matrix: [
+      "diagrams"
+    ],
+    mindmap: [
+      "tikzlibs"
+    ],
+    patterns: [
+      "tikzlibs"
+    ],
+    "patterns.meta": [
+      "tikzlibs"
+    ],
+    perspective: [
+      "tikzlibs"
+    ],
+    petri: [
+      "tikzlibs"
+    ],
+    plothandlers: [
+      "tikzlibs"
+    ],
+    plotmarks: [
+      "tikzlibs"
+    ],
+    positioning: [
+      "tikzlibs"
+    ],
+    quotes: [
+      "diagrams"
+    ],
+    rdf: [
+      "tikzlibs-extra"
+    ],
+    scopes: [
+      "tikzlibs"
+    ],
+    shadings: [
+      "tikzlibs"
+    ],
+    shadows: [
+      "diagrams"
+    ],
+    shapes: [
+      "diagrams",
+      "tikzlibs"
+    ],
+    "shapes.arrows": [
+      "diagrams"
+    ],
+    "shapes.callouts": [
+      "diagrams",
+      "tikzlibs"
+    ],
+    "shapes.gates.logic.IEC": [
+      "tikzlibs-extra"
+    ],
+    "shapes.gates.logic.US": [
+      "tikzlibs-extra"
+    ],
+    "shapes.geometric": [
+      "tikzlibs"
+    ],
+    "shapes.misc": [
+      "tikzlibs"
+    ],
+    "shapes.multipart": [
+      "tikzlibs"
+    ],
+    "shapes.symbols": [
+      "diagrams"
+    ],
+    snakes: [
+      "tikzlibs"
+    ],
+    spy: [
+      "tikzlibs"
+    ],
+    "svg.path": [
+      "tikzlibs"
+    ],
+    through: [
+      "tikzlibs"
+    ],
+    topaths: [],
+    trees: [
+      "tikzlibs"
+    ],
+    turtle: [
+      "tikzlibs"
+    ],
+    views: [
+      "tikzlibs"
+    ]
+  },
+  pgf: {
+    arrows: [
+      "diagrams"
+    ],
+    "arrows.meta": [],
+    "arrows.spaced": [
+      "diagrams",
+      "tikzlibs"
+    ],
+    curvilinear: [],
+    "datavisualization.barcharts": [
+      "tikzlibs-extra"
+    ],
+    "datavisualization.formats.functions": [
+      "tikzlibs-extra"
+    ],
+    "datavisualization.polar": [
+      "tikzlibs-extra"
+    ],
+    "decorations.footprints": [
+      "tikzlibs"
+    ],
+    "decorations.fractals": [
+      "tikzlibs"
+    ],
+    "decorations.markings": [
+      "tikzlibs"
+    ],
+    "decorations.pathmorphing": [
+      "tikzlibs"
+    ],
+    "decorations.pathreplacing": [
+      "tikzlibs"
+    ],
+    "decorations.shapes": [
+      "tikzlibs"
+    ],
+    "decorations.text": [
+      "tikzlibs"
+    ],
+    fadings: [
+      "diagrams"
+    ],
+    fixedpointarithmetic: [
+      "tikzlibs"
+    ],
+    fpu: [],
+    hobby: [
+      "diagrams"
+    ],
+    intersections: [
+      "tikzlibs"
+    ],
+    lindenmayersystems: [
+      "tikzlibs"
+    ],
+    patterns: [
+      "tikzlibs"
+    ],
+    "patterns.meta": [
+      "tikzlibs"
+    ],
+    plothandlers: [],
+    plotmarks: [
+      "tikzlibs"
+    ],
+    shadings: [
+      "tikzlibs"
+    ],
+    shapes: [
+      "diagrams",
+      "tikzlibs"
+    ],
+    "shapes.arrows": [
+      "diagrams"
+    ],
+    "shapes.callouts": [
+      "diagrams",
+      "tikzlibs"
+    ],
+    "shapes.gates.ee": [
+      "tikzlibs-extra"
+    ],
+    "shapes.gates.ee.IEC": [
+      "tikzlibs-extra"
+    ],
+    "shapes.gates.logic": [
+      "tikzlibs-extra"
+    ],
+    "shapes.gates.logic.IEC": [
+      "tikzlibs-extra"
+    ],
+    "shapes.gates.logic.US": [
+      "tikzlibs-extra"
+    ],
+    "shapes.geometric": [
+      "tikzlibs"
+    ],
+    "shapes.misc": [
+      "tikzlibs"
+    ],
+    "shapes.multipart": [
+      "tikzlibs"
+    ],
+    "shapes.symbols": [
+      "diagrams"
+    ],
+    snakes: [
+      "tikzlibs"
+    ],
+    "svg.path": [
+      "tikzlibs"
+    ],
+    timelines: [
+      "tikzlibs",
+      "tikzlibs-extra"
+    ]
+  },
+  rejected: [
+    {
+      prefix: "graphdrawing",
+      reason: "it needs LuaTeX, and the engine is not LuaTeX"
+    },
+    {
+      prefix: "luamath",
+      reason: "it needs LuaTeX, and the engine is not LuaTeX"
+    },
+    {
+      prefix: "profiler",
+      reason: "it needs pdfTeX"
+    },
+    {
+      prefix: "external",
+      reason: "it runs a second TeX program through write18, and write18 is off"
+    }
+  ]
+};
+
+// node_modules/@danielsimonjr/sciengjs/dist/tex/detect.js
+var BUNDLE_PACKAGES = {
+  core: [
+    "tikz",
+    "pgf",
+    "xcolor",
+    "color",
+    "circuitikz",
+    "standalone",
+    "graphicx",
+    "xkeyval",
+    "etoolbox",
+    "ifthen",
+    "array",
+    "calc",
+    "fontenc",
+    "inputenc",
+    "textcomp",
+    "xspace"
+  ],
+  diagrams: ["tikz-cd", "tikz-3dplot", "smartdiagram"],
+  science: ["chemfig", "simplekv", "mhchem", "chemgreek", "l3packages", "bussproofs"],
+  math: ["amsmath", "amssymb", "amsfonts", "amsthm", "amscd", "amsbsy", "amsopn", "amstext", "amsgen", "eucal"]
+};
+var COLOR_TABLES = ["dvipsnames", "svgnames", "x11names"];
+var COLOR_PACKAGES = /* @__PURE__ */ new Set(["xcolor", "color"]);
+var LIBRARY_ENTRIES = { tikz: /* @__PURE__ */ new Map(), pgf: /* @__PURE__ */ new Map() };
+for (const kind of ["tikz", "pgf"]) {
+  for (const [name, bundles] of Object.entries(libraries_default[kind])) {
+    LIBRARY_ENTRIES[kind].set(name.toLowerCase(), { name, bundles });
+  }
+}
+var REJECTED_LIBRARIES = libraries_default.rejected;
+function lookup(kind, name) {
+  const key = name.toLowerCase();
+  return LIBRARY_ENTRIES[kind].get(key) ?? (kind === "tikz" ? LIBRARY_ENTRIES.pgf.get(key) : void 0);
+}
+var GPL_REPLACEMENTS = {
+  pgfplots: "the plotly input type and the plot stage",
+  "pgf-umlsd": "a Mermaid sequence diagram",
+  xy: "tikz-cd",
+  esvect: "\\vec or \\overrightarrow",
+  mathrsfs: "\\mathscr from the AMS eucal package"
+};
+var ENVIRONMENT_RULES = [
+  ["tikzpicture", "tikz"],
+  ["circuitikz", "circuitikz"],
+  ["tikzcd", "tikz-cd"],
+  ["prooftree", "bussproofs"],
+  ["sequencediagram", "pgf-umlsd"],
+  ["axis", "pgfplots"],
+  ["xy", "xy"],
+  ...[
+    "align",
+    "alignat",
+    "flalign",
+    "gather",
+    "multline",
+    "split",
+    "aligned",
+    "gathered",
+    "subequations",
+    "cases",
+    "matrix",
+    "pmatrix",
+    "bmatrix",
+    "Bmatrix",
+    "vmatrix",
+    "Vmatrix",
+    "smallmatrix"
+  ].map((name) => [name, "amsmath"])
+];
+var COMMAND_RULES = [
+  ["tikz", "tikz"],
+  ["smartdiagram", "smartdiagram"],
+  ["tdplotsetmaincoords", "tikz-3dplot"],
+  ["tdplotsetrotatedcoords", "tikz-3dplot"],
+  ["ce", "mhchem"],
+  ["chemfig", "chemfig"],
+  ["addplot", "pgfplots"],
+  ["xymatrix", "xy"],
+  ["vv", "esvect"],
+  ["mathscr", "mathrsfs"],
+  ...["DisplayProof", "AxiomC", "UnaryInfC", "BinaryInfC", "TrinaryInfC", "QuaternaryInfC", "QuinaryInfC"].map((name) => [name, "bussproofs"]),
+  ...["color", "textcolor", "colorbox", "pagecolor", "definecolor"].map((name) => [name, "xcolor"]),
+  ...["mathbb", "mathfrak"].map((name) => [name, "amssymb"]),
+  ...["text", "dfrac", "tfrac", "binom", "operatorname", "intertext", "substack"].map((name) => [name, "amsmath"])
+];
+var VERBATIM_BEGIN = /^\\begin\s*\{(verbatim\*?|lstlisting|minted)\}/;
+var VERB = /^\\verb\*?([^A-Za-z\s*])/;
+var PACKAGE_HEAD = /\\(?:usepackage|RequirePackage(?:WithOptions)?)/g;
+var LIBRARY_HEAD = /\\(usetikzlibrary|usepgflibrary)/g;
+var CLASS_HEAD = /\\documentclass/g;
+var PASS_OPTIONS_HEAD = /\\PassOptionsToPackage/g;
+function seeker(text, ch) {
+  let low = Number.POSITIVE_INFINITY;
+  let found = -1;
+  return (from) => {
+    if (from >= low) {
+      if (found < 0 || found >= from)
+        return found;
+      low = from;
+      found = indexFrom(text, ch, from);
+      return found;
+    }
+    let k = from;
+    while (k < low && k < text.length && text[k] !== ch)
+      k += 1;
+    countRead(from, k + 1);
+    if (k < low && k < text.length)
+      found = k;
+    low = from;
+    return found;
+  };
+}
+var isBlank = (c) => c !== void 0 && /\s/.test(c);
+function commandLines(text, head, options, argCount) {
+  const closeBracket = seeker(text, "]");
+  const closeBrace = seeker(text, "}");
+  const skip = (p) => {
+    let q = p;
+    while (isBlank(text[q]))
+      q += 1;
+    countRead(p, q + 1);
+    return q;
+  };
+  const out = [];
+  head.lastIndex = 0;
+  let searched = 0;
+  for (let m = head.exec(text); m !== null; m = head.exec(text)) {
+    countRead(searched, m.index + m[0].length);
+    searched = Math.max(searched, m.index + m[0].length);
+    let at = skip(m.index + m[0].length);
+    let list;
+    if (options && text[at] === "[") {
+      const close = closeBracket(at + 1);
+      if (close >= 0) {
+        list = text.slice(at + 1, close);
+        at = skip(close + 1);
+      }
+    }
+    const args = [];
+    for (let k = 0; k < argCount; k += 1) {
+      if (k > 0)
+        at = skip(at);
+      if (text[at] !== "{")
+        break;
+      const close = closeBrace(at + 1);
+      if (close < 0)
+        break;
+      args.push(text.slice(at + 1, close));
+      at = close + 1;
+    }
+    if (args.length < argCount) {
+      head.lastIndex = m.index + 1;
+      continue;
+    }
+    out.push({ index: m.index, head: m, options: list, args });
+    head.lastIndex = Math.max(at, m.index + 1);
+  }
+  return out;
+}
+var BUNDLE_OF = /* @__PURE__ */ new Map();
+for (const [bundle, names] of Object.entries(BUNDLE_PACKAGES)) {
+  for (const name of names) {
+    BUNDLE_OF.set(name, bundle);
+  }
+}
+var BUNDLED_ENCODING = "OT1";
+function foreignEncoding(options) {
+  return (options ?? "").split(",").map((option) => option.trim()).find((option) => option !== "" && option !== BUNDLED_ENCODING);
+}
+function blank(chars, from, to) {
+  countRead(from, to);
+  for (let k = from; k < to; k += 1) {
+    if (chars[k] !== "\n") {
+      chars[k] = " ";
+    }
+  }
+}
+function sanitize(source) {
+  const chars = source.split("");
+  const noEnd = /* @__PURE__ */ new Set();
+  const delimiters = /* @__PURE__ */ new Map();
+  const newline = seeker(source, "\n");
+  let i = 0;
+  count(source.length);
+  while (i < source.length) {
+    count(1);
+    const c = source[i];
+    if (c === "%") {
+      const end = indexFrom(source, "\n", i);
+      const stop = end < 0 ? source.length : end;
+      blank(chars, i, stop);
+      i = stop;
+    } else if (c === "\\") {
+      const rest = source.slice(i, i + 40);
+      const begin = VERBATIM_BEGIN.exec(rest);
+      const verb = VERB.exec(rest);
+      const next = source[i + 1];
+      if (begin !== null) {
+        const bodyStart = i + begin[0].length;
+        const name = begin[1];
+        const end = noEnd.has(name) ? -1 : indexFrom(source, `\\end{${name}}`, bodyStart);
+        if (end < 0)
+          noEnd.add(name);
+        if (end >= 0) {
+          blank(chars, bodyStart, end);
+          i = end;
+        } else {
+          i = bodyStart;
+        }
+      } else if (verb !== null) {
+        const textStart = i + verb[0].length;
+        const delimiter = verb[1];
+        let find = delimiters.get(delimiter);
+        if (find === void 0) {
+          find = seeker(source, delimiter);
+          delimiters.set(delimiter, find);
+        }
+        const close = find(textStart);
+        const lineEnd = newline(textStart);
+        if (close >= 0 && (lineEnd < 0 || close < lineEnd)) {
+          blank(chars, i, close + 1);
+          i = close + 1;
+        } else {
+          i += verb[0].length;
+        }
+      } else if (next === "\\") {
+        blank(chars, i, i + 2);
+        i += 2;
+      } else {
+        i += 2;
+      }
+    } else {
+      i += 1;
+    }
+  }
+  return chars.join("");
+}
+function colorTablesOf(options) {
+  return (options ?? "").split(",").map((option) => option.trim().replace(/\*$/, "")).filter((option) => COLOR_TABLES.includes(option));
+}
+function findPackages(text) {
+  const findings = [];
+  const tables = /* @__PURE__ */ new Set();
+  for (const m of commandLines(text, CLASS_HEAD, true, 0)) {
+    for (const table of colorTablesOf(m.options))
+      tables.add(table);
+  }
+  for (const m of commandLines(text, PASS_OPTIONS_HEAD, false, 2)) {
+    if (COLOR_PACKAGES.has(m.args[1].trim())) {
+      for (const table of colorTablesOf(m.args[0]))
+        tables.add(table);
+    }
+  }
+  for (const m of commandLines(text, PACKAGE_HEAD, true, 1)) {
+    const names = m.args[0];
+    if (names.split(",").some((part) => COLOR_PACKAGES.has(part.trim()))) {
+      for (const table of colorTablesOf(m.options))
+        tables.add(table);
+    }
+    for (const part of names.split(",")) {
+      const name = part.trim();
+      if (name !== "") {
+        const encoding = name === "fontenc" ? foreignEncoding(m.options) : void 0;
+        findings.push(encoding === void 0 ? { name, index: m.index } : { name, index: m.index, encoding });
+      }
+    }
+  }
+  for (const m of commandLines(text, LIBRARY_HEAD, true, 1)) {
+    const library = m.head[1] === "usepgflibrary" ? "pgf" : "tikz";
+    for (const part of m.args[0].split(",")) {
+      const name = part.trim();
+      if (name !== "") {
+        findings.push({ name, index: m.index, library });
+      }
+    }
+  }
+  for (const [env, name] of ENVIRONMENT_RULES) {
+    const hit = new RegExp(`\\\\begin\\s*\\{${env}\\*?\\}`).exec(text);
+    if (hit !== null) {
+      findings.push({ name, index: hit.index });
+    }
+  }
+  for (const [command, name] of COMMAND_RULES) {
+    const hit = new RegExp(`\\\\${command}(?![A-Za-z])`).exec(text);
+    if (hit !== null) {
+      findings.push({ name, index: hit.index });
+    }
+  }
+  return { findings, tables };
+}
+function rejectionOf(name) {
+  const lower = name.toLowerCase();
+  return REJECTED_LIBRARIES.find((r3) => lower === r3.prefix.toLowerCase() || lower.startsWith(`${r3.prefix.toLowerCase()}.`));
+}
+function checkLibrary(kind, name, at) {
+  const label = kind === "tikz" ? "TikZ library" : "pgf library";
+  const rule = rejectionOf(name);
+  if (rule !== void 0) {
+    throw new RenderError("E_UNSUPPORTED", `The ${label} "${name}" is not available: ${rule.reason}.`, at);
+  }
+  const entry = lookup(kind, name);
+  if (entry === void 0) {
+    throw new RenderError("E_UNSUPPORTED", `The ${label} "${name}" is not in any bundle. The bundles hold the libraries of the pinned PGF release and the libraries of the bundled packages.`, at);
+  }
+  return entry;
+}
+function positionCounter(text) {
+  let at = 0;
+  let line = 1;
+  let lineStart = 0;
+  return (index) => {
+    if (index < at) {
+      at = 0;
+      line = 1;
+      lineStart = 0;
+    }
+    countRead(at, index);
+    for (; at < index; at += 1) {
+      if (text[at] === "\n") {
+        line += 1;
+        lineStart = at + 1;
+      }
+    }
+    return { line, column: index - lineStart + 1 };
+  };
+}
+function detectBundles(source) {
+  const text = sanitize(source);
+  const { findings, tables } = findPackages(text);
+  findings.sort((a, b) => a.index - b.index);
+  const bundles = /* @__PURE__ */ new Set(["core"]);
+  const packages = /* @__PURE__ */ new Set();
+  const libraries = /* @__PURE__ */ new Set();
+  const positionOf = positionCounter(text);
+  for (const { name, index, encoding, library } of findings) {
+    if (library !== void 0) {
+      const entry = checkLibrary(library, name, positionOf(index));
+      for (const bundle2 of entry.bundles)
+        bundles.add(bundle2);
+      libraries.add(library === "pgf" ? `pgf:${entry.name}` : entry.name);
+      continue;
+    }
+    if (encoding !== void 0) {
+      throw new RenderError("E_UNSUPPORTED", `Font encoding "${encoding}" is not available: only the OT1 encoding is bundled, and the Latin Modern fonts that T1 needs are in no bundle. Use the OT1 encoding or remove the fontenc option.`, positionOf(index));
+    }
+    const replacement = Object.hasOwn(GPL_REPLACEMENTS, name) ? GPL_REPLACEMENTS[name] : void 0;
+    const bundle = BUNDLE_OF.get(name);
+    if (replacement !== void 0) {
+      throw new RenderError("E_UNSUPPORTED", `TeX package "${name}" has the GPL as its only licence, so no bundle holds it. Replacement: ${replacement}.`, positionOf(index));
+    }
+    if (bundle === void 0) {
+      throw new RenderError("E_UNSUPPORTED", `TeX package "${name}" is not in any bundle.`, positionOf(index));
+    }
+    bundles.add(bundle);
+    packages.add(name);
+  }
+  if (tables.size > 0)
+    bundles.add("color");
+  const rest = [...bundles].filter((b) => b !== "core").sort();
+  return {
+    bundles: ["core", ...rest],
+    packages: [...packages].sort(),
+    libraries: [...libraries].sort(),
+    colorTables: [...tables].sort()
+  };
+}
+
+// node_modules/@danielsimonjr/sciengjs/dist/tex/preamble.js
+var SHAPES = {
+  usepackage: "OM",
+  RequirePackage: "OM",
+  RequirePackageWithOptions: "M",
+  PassOptionsToPackage: "MM",
+  usetikzlibrary: "OM",
+  usepgflibrary: "M",
+  usepgfmodule: "M",
+  tikzset: "M",
+  pgfkeys: "M",
+  ctikzset: "M",
+  tikzstyle: "P",
+  pgfdeclarelayer: "M",
+  pgfsetlayers: "M",
+  definecolor: "OMMM",
+  colorlet: "OMOM",
+  newcommand: "SNOOM",
+  renewcommand: "SNOOM",
+  providecommand: "SNOOM",
+  DeclareRobustCommand: "SNOOM",
+  newenvironment: "SMOOMM",
+  renewenvironment: "SMOOMM",
+  DeclareMathOperator: "SMM",
+  newcounter: "MO",
+  setcounter: "MM",
+  addtocounter: "MM",
+  newlength: "N",
+  setlength: "NM",
+  newif: "N",
+  def: "D",
+  gdef: "D",
+  edef: "D",
+  xdef: "D",
+  let: "L",
+  makeatletter: "",
+  makeatother: ""
+};
+var PACKAGE_COMMANDS = /* @__PURE__ */ new Set(["usepackage", "RequirePackage", "RequirePackageWithOptions"]);
+var isSpace = (c) => c === " " || c === "	" || c === "\n" || c === "\r";
+var isLetter = (c) => c !== void 0 && /[A-Za-z@]/.test(c);
+function skipSpace(text, from) {
+  let i = from;
+  while (i < text.length && isSpace(text[i]))
+    i += 1;
+  countRead(from, i + 1);
+  return i;
+}
+function endOfGroup(text, from, open) {
+  let depth = 0;
+  for (let i = from; i < text.length; i += 1) {
+    count(1);
+    const c = text[i];
+    if (c === "\\") {
+      i += 1;
+    } else if (c === "{") {
+      depth += 1;
+    } else if (c === "}") {
+      depth -= 1;
+      if (depth < 0)
+        return -1;
+      if (open === "{" && depth === 0)
+        return i + 1;
+    } else if (open === "[" && c === "]" && depth === 0) {
+      return i + 1;
+    }
+  }
+  return -1;
+}
+function endOfControlSequence(text, from) {
+  if (text[from] !== "\\" || from + 1 >= text.length)
+    return -1;
+  let i = from + 1;
+  if (!isLetter(text[i]))
+    return i + 1;
+  while (isLetter(text[i]))
+    i += 1;
+  return i;
+}
+function readArguments(text, from, shape) {
+  let at = from;
+  let first;
+  for (let k = 0; k < shape.length; k += 1) {
+    const letter = shape[k];
+    const next = skipSpace(text, at);
+    if (letter === "S") {
+      if (text[next] === "*")
+        at = next + 1;
+    } else if (letter === "O") {
+      if (text[next] === "[") {
+        const end = endOfGroup(text, next, "[");
+        if (end < 0)
+          return void 0;
+        at = end;
+      }
+    } else if (letter === "M") {
+      if (text[next] !== "{")
+        return void 0;
+      const end = endOfGroup(text, next, "{");
+      if (end < 0)
+        return void 0;
+      first ??= text.slice(next + 1, end - 1);
+      at = end;
+    } else if (letter === "N") {
+      if (text[next] === "{") {
+        const end = endOfGroup(text, next, "{");
+        if (end < 0 || text[skipSpace(text, next + 1)] !== "\\")
+          return void 0;
+        at = end;
+      } else {
+        const end = endOfControlSequence(text, next);
+        if (end < 0)
+          return void 0;
+        at = end;
+      }
+    } else if (letter === "P") {
+      const cursor = readArguments(text, at, "M");
+      if (cursor === void 0)
+        return void 0;
+      let i = skipSpace(text, cursor.at);
+      if (text[i] === "+")
+        i = skipSpace(text, i + 1);
+      if (text[i] !== "=")
+        return void 0;
+      i = skipSpace(text, i + 1);
+      if (text[i] !== "[")
+        return void 0;
+      const end = endOfGroup(text, i, "[");
+      if (end < 0)
+        return void 0;
+      at = end;
+    } else if (letter === "D") {
+      const end = endOfControlSequence(text, next);
+      if (end < 0)
+        return void 0;
+      let i = end;
+      while (i < text.length && text[i] !== "{" && text[i] !== "}")
+        i += 1;
+      if (text[i] !== "{")
+        return void 0;
+      const close = endOfGroup(text, i, "{");
+      if (close < 0)
+        return void 0;
+      at = close;
+    } else {
+      const end = endOfControlSequence(text, next);
+      if (end < 0)
+        return void 0;
+      let i = skipSpace(text, end);
+      if (text[i] === "=")
+        i = skipSpace(text, i + 1);
+      if (text[i] === "\\") {
+        const tail = endOfControlSequence(text, i);
+        if (tail < 0)
+          return void 0;
+        at = tail;
+      } else if (i < text.length && text[i] !== "{" && text[i] !== "}") {
+        at = i + 1;
+      } else {
+        return void 0;
+      }
+    }
+  }
+  return { at, first };
+}
+function splitPreamble(clean) {
+  const loaded = [];
+  let bodyStart = 0;
+  let i = 0;
+  for (; ; ) {
+    i = skipSpace(clean, i);
+    if (clean[i] !== "\\")
+      break;
+    const nameEnd = endOfControlSequence(clean, i);
+    const name = clean.slice(i + 1, nameEnd);
+    const shape = Object.hasOwn(SHAPES, name) ? SHAPES[name] : void 0;
+    if (shape === void 0)
+      break;
+    const cursor = readArguments(clean, nameEnd, shape);
+    if (cursor === void 0)
+      break;
+    if (PACKAGE_COMMANDS.has(name) && cursor.first !== void 0) {
+      for (const part of cursor.first.split(",")) {
+        const pkg = part.trim();
+        if (pkg !== "" && !loaded.includes(pkg))
+          loaded.push(pkg);
+      }
+    }
+    i = cursor.at;
+    bodyStart = i;
+  }
+  return { bodyStart, loaded };
+}
 
 // node_modules/@danielsimonjr/sciengjs/dist/tex/tfm.js
 function readTfm(bytes) {
@@ -156,8 +1107,8 @@ function readType1(pfb) {
   if (subrStart >= 0) {
     const head2 = /dup\s+(\d+)\s+(\d+)\s+(?:RD|-\|) /g;
     head2.lastIndex = subrStart;
-    const count = Number(/\/Subrs\s+(\d+)/.exec(text.slice(subrStart))[1]);
-    for (const [k, v] of binaryEntries(priv, text, head2, count))
+    const count2 = Number(/\/Subrs\s+(\d+)/.exec(text.slice(subrStart))[1]);
+    for (const [k, v] of binaryEntries(priv, text, head2, count2))
       subrs.set(Number(k), v);
   }
   const head = /\/([^\s/]+)\s+(\d+)\s+(?:RD|-\|) /g;
@@ -1245,15 +2196,22 @@ var decode = (b) => {
     s += String.fromCharCode(...b.subarray(i, Math.min(b.length, i + 8192)));
   return s;
 };
+var LOG_LINE_WIDTH = 79;
 function firstTexError(log, terminal) {
   const text = log || terminal;
   const lines = text.split("\n");
   const at = lines.findIndex((l) => l.startsWith("!"));
   if (at < 0)
     return { message: "TeX produced no output", line: void 0 };
-  const message = lines[at].slice(1).trim();
+  let message = lines[at].slice(1).trim();
+  for (let k = at; lines[k].length >= LOG_LINE_WIDTH && k + 1 < lines.length; k += 1)
+    message += lines[k + 1].trimEnd();
   const lineRow = lines.slice(at).find((l) => /^l\.\d+/.test(l));
   return { message, line: lineRow === void 0 ? void 0 : Number(/^l\.(\d+)/.exec(lineRow)[1]) };
+}
+function fontNotLoadable(message) {
+  const m = /^Font (\S+)=(\S+)(?: at [0-9.]+pt| scaled -?[0-9]+)? not loadable: Metric \(TFM\) file not found\.$/.exec(message);
+  return m === null ? void 0 : { font: m[1], file: m[2] };
 }
 async function renderTex(o) {
   const job = (o.jobName ?? "job").toLowerCase();
@@ -1275,6 +2233,10 @@ async function renderTex(o) {
   const log = decode(run.written.get(`${job}.log`));
   if (dvi === void 0) {
     const err = firstTexError(log, r3.terminal);
+    const missing = fontNotLoadable(err.message);
+    if (missing !== void 0) {
+      throw new RenderError("E_UNSUPPORTED", `The TeX font ${missing.font} needs the metric file ${missing.file}.tfm, and no bundle holds it. The bundles hold the Computer Modern fonts with the OT1 encoding. A text symbol of the TS1 encoding (for example \\textdegree or \\texteuro) and the T1 encoding need other fonts.`, err.line === void 0 ? {} : { line: err.line });
+    }
     throw new RenderError("E_INPUT", `TeX stopped with no output: ${err.message}`, err.line === void 0 ? {} : { line: err.line });
   }
   const t1 = performance.now();
@@ -1290,8 +2252,9 @@ async function renderTex(o) {
       throw e;
     throw new RenderError("E_INTERNAL", `the DVI conversion failed: ${e instanceof Error ? e.message : String(e)}`);
   }
+  const clean = sanitizeSvg(converted.svg);
   const svgMs = performance.now() - t1;
-  return { ...converted, log, terminal: r3.terminal, refused: r3.refused, dvi, ignoredSpecials: specials.ignored(), texMs, svgMs };
+  return { ...converted, svg: clean.svg, warnings: clean.warnings, log, terminal: r3.terminal, refused: r3.refused, dvi, ignoredSpecials: specials.ignored(), texMs, svgMs };
 }
 function utf8Bytes(s) {
   return new TextEncoder().encode(s);
@@ -1308,6 +2271,8 @@ async function wasmModule(bytes) {
 async function loadCore(settings) {
   if (settings.texCore !== void 0)
     return coreOf(settings.texCore);
+  if (settings.texCoreError !== void 0)
+    throw new RenderError(settings.texCoreError.code, settings.texCoreError.message);
   const entry = findBundle("core");
   if (loadedCore?.sha256 === entry.sha256)
     return loadedCore.value;
@@ -1337,20 +2302,27 @@ async function coreOf(files) {
   };
   return value;
 }
-function wrapSource(source, packages) {
-  if (/\\documentclass\b/.test(source)) {
-    return source.replace(/\\documentclass(?:\[([^\]]*)\])?/, (_m, opts) => {
-      const list = (opts ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
-      return `\\documentclass[${[.../* @__PURE__ */ new Set([...list, "dvisvgm"])].join(",")}]`;
-    });
+var DOCUMENT_CLASS = /\\documentclass\s*(?:\[([^\]]*)\])?(\s*\{[^}]*\})?/;
+function wrapSource(source, packages, colorTables = []) {
+  const clean = sanitize(source);
+  const tables = colorTables.length === 0 ? "" : `\\usepackage[${colorTables.join(",")}]{xcolor}`;
+  const doc = DOCUMENT_CLASS.exec(clean);
+  if (doc !== null) {
+    const list = (doc[1] ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
+    const head = `\\documentclass[${[.../* @__PURE__ */ new Set([...list, "dvisvgm"])].join(",")}]${(doc[2] ?? "").trim()}${tables}`;
+    const kept = "\n".repeat((source.slice(doc.index, doc.index + doc[0].length).match(/\n/g) ?? []).length);
+    return source.slice(0, doc.index) + head + kept + source.slice(doc.index + doc[0].length);
   }
-  const uses = packages.filter((p) => !FORMAT_PACKAGES.has(p)).map((p) => `\\usepackage{${p}}
-`);
-  return `\\documentclass[dvisvgm]{standalone}
-${uses.join("")}\\begin{document}
-${source}
+  const { bodyStart, loaded } = splitPreamble(clean);
+  const uses = packages.filter((p) => !FORMAT_PACKAGES.has(p) && !loaded.includes(p)).map((p) => `\\usepackage{${p}}`);
+  return `\\documentclass[dvisvgm]{standalone}${tables}${uses.join("")}${source.slice(0, bodyStart)}\\begin{document}${source.slice(bodyStart)}
 \\end{document}
 `;
+}
+async function loadExtra(names, settings, port) {
+  if (names.length === 0)
+    return /* @__PURE__ */ new Map();
+  return port === void 0 ? loadBundles(names, settings) : requestBundles(port, names);
 }
 async function renderTikzSvg(source, options, settings) {
   const detected = detectBundles(source);
@@ -1360,10 +2332,14 @@ async function renderTikzSvg(source, options, settings) {
     allowNetwork: settings.allowNetwork,
     timeoutMs: settings.timeoutMs
   };
-  const base = await loadCore({ ...bundleSettings, ...settings.texCore === void 0 ? {} : { texCore: settings.texCore } });
+  const base = await loadCore({
+    ...bundleSettings,
+    ...settings.texCore === void 0 ? {} : { texCore: settings.texCore },
+    ...settings.texCoreError === void 0 ? {} : { texCoreError: settings.texCoreError }
+  });
   const extra = detected.bundles.filter((b) => b !== "core");
   const tree = base.tree.fork();
-  for (const files of (await loadBundles(extra, bundleSettings)).values()) {
+  for (const files of (await loadExtra(extra, bundleSettings, settings.texBundles)).values()) {
     for (const [name, bytes] of files)
       tree.add(name, bytes);
   }
@@ -1375,12 +2351,12 @@ async function renderTikzSvg(source, options, settings) {
     engine: base.engine,
     format: base.format,
     tree,
-    source: wrapSource(source, detected.packages),
+    source: wrapSource(source, detected.packages, detected.colorTables),
     jobName: "job",
     timeoutMs: settings.timeoutMs,
     ...margin === void 0 ? {} : { margin }
   });
-  const warnings = [];
+  const warnings = [...result.warnings];
   if (result.missing.length > 0)
     warnings.push(`${result.missing.length} glyph(s) have no outline in the bundled fonts`);
   return { svg: result.svg, warnings };

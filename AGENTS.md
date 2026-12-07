@@ -15,7 +15,7 @@ scieng-mcp is an MCP server over stdio and a Claude Code plugin. The server has 
 | `render_html` | typed blocks to one self-contained HTML page with pinned CDN imports |
 | `ooxml_replace` | find and replace in an unpacked `word/document.xml`, with the run formatting kept |
 | `html_to_markdown` | HTML (text or an `.html` file) to GitHub Flavored Markdown and its assets, through the sciengjs engine, written locally |
-| `capabilities` | the render pairs of the engine (type and format) with their readiness. Read-only |
+| `capabilities` | the render pairs of the engine (type and format) with their readiness, and the routes of a pair with the tool that reaches each route. Read-only |
 
 The plugin also ships the `scieng` skill and one slash command per diagram type.
 
@@ -23,7 +23,7 @@ The plugin also ships the `scieng` skill and one slash command per diagram type.
 
 | Path | Holds |
 |---|---|
-| `src/` | the server source in TypeScript. `index.ts` starts the server; `tools.ts` defines the tools and their handlers. |
+| `src/` | the server source in TypeScript. `index.ts` starts the server; `tools.ts` defines the tools and their handlers; `engine-options.ts` builds the option schemas and the route map from the engine. |
 | `test/` | `node:test` tests. `plugin-content.test.ts` checks the commands and the skill against `TOOLS`. |
 | `smoke/`, `scripts/smoke-handshake.mjs` | checks against the live services and of the built bundle |
 | `scripts/bundle.mjs` | esbuild. It writes `src/index.ts`, the engine worker and its backends to `plugin/bundle/`, and the engine assets to `plugin/bundle/assets/` |
@@ -46,6 +46,7 @@ CI runs the typecheck, the tests, a Node load of the bundle, and a check that th
 ## Rules
 
 - **The bundle is committed.** After each change under `src/`, run `bun run bundle`. Commit the files of `plugin/bundle/` in the same commit as the source.
+- **The tool options come from the engine.** Build the schema of an engine option from `OPTION_TABLE`, in `src/engine-options.ts`. Do not copy an option name or a range. `test/engine-surface.test.ts` fails when a route or an option of the engine has no tool, and when a tool takes an option that the engine does not know.
 - **The tests come first.** Write the failing test, see it fail, then change the code or the prose.
 - **A command or the skill names only real tools and real reference files.** `plugin-content.test.ts` checks this. Add a new command to its `EXPECTED` list, and to the command table of `SKILL.md`.
 - **Privacy is part of each command.** A command that sends source to a remote service names the service and offers `--local`. `render_html` pages load only exact-pinned CDN files with a Subresource Integrity hash. A new pin and its hash change together, in `src/render-html.ts`.

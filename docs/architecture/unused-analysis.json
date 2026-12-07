@@ -7,9 +7,9 @@
     "`unreferencedAnywhereNotes`'s dynamic-import check (`_dynamic_import_referrers`) only sees `import(...)` calls with a LITERAL string specifier. A dynamic import built from a variable or template literal (e.g. `import(`./cmds/${name}.js`)`, a command-dispatcher pattern) is invisible to it -- 'found none' in a note means no LITERAL match was found, NOT that nothing imports the file."
   ],
   "summary": {
-    "unusedExportCount": 56,
+    "unusedExportCount": 62,
     "unreferencedAnywhereCount": 19,
-    "referencedInModuleCount": 37,
+    "referencedInModuleCount": 43,
     "unclassifiedExportCount": 0,
     "noImporterFileCount": 3
   },
@@ -92,6 +92,14 @@
       "engineeringStyles",
       "formatValue",
       "mathSymbols"
+    ],
+    "src/engine-options.ts": [
+      "JsonSchema",
+      "RouteAccess",
+      "RouteWithAccess",
+      "ToolOptions",
+      "mergeSpecs",
+      "specSchema"
     ],
     "src/ooxml-edit.ts": [
       "EditResult"

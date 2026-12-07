@@ -2,16 +2,18 @@ import { createRequire as __createRequire } from 'node:module';import { fileURLT
 import {
   readScale,
   svgDocumentToPng
-} from "../chunk-XDZDEKNH.mjs";
-import "../chunk-4CHML7X2.mjs";
-import "../chunk-NP4BMKGN.mjs";
-import "../chunk-C4DREIKQ.mjs";
-import "../chunk-SUGXCK3Q.mjs";
+} from "../chunk-R2WEC4S4.mjs";
+import "../chunk-FPAFDKFY.mjs";
+import "../chunk-AX43IZZD.mjs";
+import "../chunk-KPDW6C6B.mjs";
+import "../chunk-24YWW4HU.mjs";
+import "../chunk-GV4YAMIC.mjs";
 import {
   plotToSvg,
   readPlotOptions
-} from "../chunk-TQ56VOOR.mjs";
-import "../chunk-WYJQ7P44.mjs";
+} from "../chunk-JAZ5X7H7.mjs";
+import "../chunk-5GOVO7M7.mjs";
+import "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/plot/backend-png.js

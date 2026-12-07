@@ -34,7 +34,7 @@ This document describes the public surface of the server. The surface holds seve
 ### render_mermaid
 
 - Purpose: renders Mermaid source to an SVG, PNG or PDF file, through the sciengjs engine on this machine.
-- Arguments: the shared render arguments, and `format`, which is `svg` (default), `png` or `pdf`.
+- Arguments: the shared render arguments, `format`, `lenient` and `scale`. `format` is `svg` (default), `png` or `pdf`. `lenient` and `scale` are options of the engine. The engine refuses an option that the format does not list with `E_INPUT`: `scale` applies to png only.
 - Result: `{"path": string, "bytes": number, "warnings": string[]}`. The `bytes` value is the byte count of the file.
 - Errors: an argument error, `input too large`, or an engine error with its code. Without a browser, a diagram type other than class, state and sequence returns `E_STAGE_MISSING`.
 
@@ -42,14 +42,14 @@ This document describes the public surface of the server. The surface holds seve
 
 - Purpose: renders any input type and output format that the sciengjs engine supports, on this machine.
 - Arguments: the shared render arguments, `type` (an engine input type), `format` (an engine output format) and `options`.
-- `options` holds the per-type options. The server passes them to the engine unchanged.
+- `options` holds the typed options of the pair. The schema comes from the option table of the engine and lists the pairs that take each option. The server refuses a name that the table does not list. The engine checks each value against the pair.
 - Result: `{"path": string, "bytes": number, "mime": string, "backend": string, "warnings": string[]}`.
 - Errors: an argument error, `input too large`, or an engine error with its code, such as `E_UNSUPPORTED` for a pair that has no backend.
 
 ### render_dot
 
 - Purpose: renders Graphviz DOT source to an SVG or PNG file on the local machine. The tool makes no network request.
-- Arguments: the shared render arguments, and `format`. The value of `format` is `svg` or `png`. The default is `svg`. With `input_path`, the output extension follows the format.
+- Arguments: the shared render arguments, and `format`. The value of `format` is `svg` or `png`. The default is `svg`. With `input_path`, the output extension follows the format. `scale` is an option of the engine for png. The engine refuses it for svg with `E_INPUT`.
 - Result: `{"path": string, "bytes": number, "warnings": string[]}`. The engine gives one warning for each `image` or `stylesheet` attribute that the engine removes. Each warning names the line of the attribute.
 - Errors: an argument error, `input too large`, or an engine error. An engine error has the fields listed in [Error results](#error-results).
 
@@ -102,8 +102,9 @@ This document describes the public surface of the server. The surface holds seve
 ### capabilities
 
 - Purpose: lists the input and output pairs of the local engine, with the stage and the readiness of each pair.
-- Arguments: none. The handler reads no argument, and it accepts any argument that the client sends.
-- Result: `{"capabilities": [...]}`. Each entry holds `type`, `format`, `stage` and `ready`. An entry that is not ready also holds `reason`. The engine defines the set of entries.
+- Arguments: none. The handler refuses any argument.
+- Result: `{"engine_version": string, "capabilities": [...]}`. Each entry holds `type`, `format`, `stage` and `ready`. An entry that is not ready also holds `reason`. The engine defines the set of entries.
+- Routes: a pair whose inputs need different stages (Mermaid, and HTML to Markdown) also holds `routes`. Each route holds `route`, `stage` and `ready`. A route also holds `via`: the `tool` that reaches the route, and the `argument` when the route starts with an engine option. A route with no `via` has no tool.
 
 ## Error results
 
@@ -143,7 +144,7 @@ Each table lists every export of a module in `src/`. The modules export 30 decla
 | `ToolHandler` | Type | `(raw: unknown) => Promise<string>` | The handler of one tool. The handler returns the JSON text of the result. |
 | `ToolResult` | Interface | `{ content, isError? }` | The MCP result of a tool call. |
 | `dispatchTool` | Function | `(handlers, name, args) => Promise<ToolResult>` | Runs the named handler and returns the MCP result. |
-| `TOOLS` | Constant | `Tool[]` | The seven tool definitions. |
+| `TOOLS` | Constant | `Tool[]` | The eight tool definitions. |
 | `makeHandlers` | Function | `() => Record<string, ToolHandler>` | Returns one handler for each tool name. |
 
 ### src/render-lib.ts
@@ -175,7 +176,7 @@ Each table lists every export of a module in `src/`. The modules export 30 decla
 |---|---|---|---|
 | `MERMAID_FORMATS` | Constant | `readonly ["svg", "png", "pdf"]` | The output formats of a Mermaid render. |
 | `MermaidFormat` | Type | One of `MERMAID_FORMATS` | One output format. |
-| `renderMermaidSource` | Function | `(source, output, format) => Promise<{ bytes, warnings }>` | Draws Mermaid source with the engine and writes the file. |
+| `renderMermaidSource` | Function | `(source, output, format, options?) => Promise<{ bytes, warnings }>` | Draws Mermaid source with the engine and writes the file. |
 
 ### src/render-any.ts
 
@@ -188,7 +189,7 @@ Each table lists every export of a module in `src/`. The modules export 30 decla
 
 | Export | Kind | Signature | Purpose |
 |---|---|---|---|
-| `renderDotSource` | Function | `(source, output, format) => Promise<{ bytes, warnings }>` | Draws DOT source with the engine and writes the file. |
+| `renderDotSource` | Function | `(source, output, format, options?) => Promise<{ bytes, warnings }>` | Draws DOT source with the engine and writes the file. |
 
 ### src/render-html.ts
 
@@ -213,6 +214,28 @@ Each table lists every export of a module in `src/`. The modules export 30 decla
 |---|---|---|---|
 | `bundledEngineConfig` | Function | `(moduleUrl) => Partial<SciengConfig>` | Returns the engine configuration with the assets folder beside a module. |
 | `engineConfig` | Function | `() => Partial<SciengConfig>` | Returns the engine configuration for this run. |
+| `engineVersion` | Function | `() => string` | Returns the version of the engine that the adapter runs. |
+
+### src/engine-options.ts
+
+| Export | Kind | Signature | Purpose |
+|---|---|---|---|
+| `JsonSchema` | Type | `{ [key: string]: JsonValue }` | A JSON Schema object of one tool argument. |
+| `ToolOptions` | Interface | `{ type, formats, options, aliases? }` | How a tool maps its arguments to the engine options of one input type. |
+| `TOOL_OPTIONS` | Constant | `Record<string, ToolOptions>` | The dedicated tools that take engine options. |
+| `NON_OPTION_ARGS` | Constant | `string[]` | The arguments of the tools that are not engine options. |
+| `mergeSpecs` | Function | `(name, specs) => OptionSpec` | Merges the specs of one option name to the loosest spec. |
+| `specSchema` | Function | `(spec) => JsonSchema` | The JSON Schema of one option spec. |
+| `RENDER_OPTIONS_SCHEMA` | Constant | `JsonSchema` | The schema of the `options` argument of `render`. |
+| `RENDER_OPTIONS` | Constant | `ZodObject` | The validator of the `options` argument of `render`. |
+| `parseRenderOptions` | Function | `(value) => options` | Checks the `options` argument and returns it. |
+| `toolOptionProperties` | Function | `(tool, notes?) => Record<string, JsonSchema>` | The schema of the engine options of one dedicated tool. |
+| `toolOptionValidators` | Function | `(tool) => Record<string, ZodType>` | The validators of the engine options of one dedicated tool. |
+| `engineOptionsOf` | Function | `(tool, args) => Record<string, unknown> or undefined` | The engine options of one call, under their engine names. |
+| `RouteAccess` | Interface | `{ tool, argument? }` | The tool and the argument that start one route. |
+| `routeAccess` | Function | `(cap, route) => RouteAccess or undefined` | Finds the tool that reaches one route. |
+| `RouteWithAccess` | Type | `CapabilityRoute & { via? }` | One route with the tool that reaches it. |
+| `withRouteAccess` | Function | `(caps) => capabilities` | Adds `via` to each route of the capabilities. |
 
 ### src/index.ts
 
@@ -230,7 +253,7 @@ Regenerate: `repo-tools map . --out=docs/architecture` · Check: `repo-tools che
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 33 | dependency-graph.json |
-| totalExports | 96 | dependency-graph.json |
+| totalSourceFiles | 35 | dependency-graph.json |
+| totalExports | 113 | dependency-graph.json |
 
 The census counts 80 exports. Thirty are in `src/`. The other 50 are in two reference files of the skill, which the server does not load.

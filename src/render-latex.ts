@@ -164,10 +164,11 @@ export async function renderLatexSource(
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i];
     try {
-      const req = opts.scale === undefined
-        ? { type: "math" as const, format, source: block.tex }
-        : { type: "math" as const, format, source: block.tex, options: { scale: opts.scale } };
-      results.push({ ok: true as const, bytes: (await render(req, config)).bytes });
+      // Only the png pair of math takes an option (scale). The tool handler drops scale for svg and pdf before this call.
+      const rendered = format === "png" && opts.scale !== undefined
+        ? await render({ type: "math", format, source: block.tex, options: { scale: opts.scale } }, config)
+        : await render({ type: "math", format, source: block.tex }, config);
+      results.push({ ok: true as const, bytes: rendered.bytes });
     } catch (err) {
       const code = err instanceof RenderError ? err.code : undefined;
       results.push({ ok: false as const, failure: { index: i, label: block.label, message: (err as Error).message, code }, err });

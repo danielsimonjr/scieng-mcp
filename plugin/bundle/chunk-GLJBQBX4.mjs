@@ -1,50 +1,35 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  count
+} from "./chunk-CW455UDL.mjs";
+import {
+  BROWSER_HEADERS,
+  NATIVE_HEADERS
+} from "./chunk-MSMYPKLX.mjs";
+import {
+  MAX_NESTING,
+  nestingError
+} from "./chunk-H343SDQN.mjs";
+import {
   dotToSvg
-} from "./chunk-NP4BMKGN.mjs";
+} from "./chunk-FPAFDKFY.mjs";
 import {
   escapeDot,
-  escapeRecord,
+  escapeRecord
+} from "./chunk-AX43IZZD.mjs";
+import {
+  FORBIDDEN_CHAR_WARNING,
+  escapeXml,
+  sanitizeSvg,
   xmlSafe
-} from "./chunk-C4DREIKQ.mjs";
+} from "./chunk-5GOVO7M7.mjs";
 import {
   RenderError,
   inputError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mermaid/common.js
-var HEADERS = /* @__PURE__ */ new Map([
-  ["classDiagram", "class"],
-  ["classDiagram-v2", "class"],
-  ["stateDiagram-v2", "state"],
-  ["sequenceDiagram", "sequence"]
-]);
-var OTHER_TYPES = /* @__PURE__ */ new Set([
-  "flowchart",
-  "graph",
-  "stateDiagram",
-  "erDiagram",
-  "gantt",
-  "pie",
-  "journey",
-  "gitGraph",
-  "mindmap",
-  "timeline",
-  "quadrantChart",
-  "requirementDiagram",
-  "C4Context",
-  "C4Container",
-  "C4Component",
-  "C4Dynamic",
-  "C4Deployment",
-  "sankey-beta",
-  "xychart-beta",
-  "block-beta",
-  "packet-beta",
-  "kanban",
-  "architecture-beta",
-  "zenuml"
-]);
+var BROWSER_TYPES = new Set(BROWSER_HEADERS);
 function readLenient(options, extra) {
   let lenient = false;
   for (const [key, value] of Object.entries(options)) {
@@ -61,11 +46,11 @@ function readLenient(options, extra) {
   }
   return lenient;
 }
-function outside(ctx, line, text, why) {
+function outside(ctx, row, why) {
   if (!ctx.lenient) {
-    throw inputError(line, `${why}: "${text}"`);
+    throw inputError(row.number, `${why}: "${row.text}"`, row.column);
   }
-  ctx.warnings.push(`line ${line}: skipped the unsupported construct "${text}"`);
+  ctx.warnings.push(`line ${row.number}: skipped the unsupported construct "${row.text}"`);
 }
 function prepare(source, options, extra = []) {
   const ctx = { lenient: readLenient(options, extra), warnings: [] };
@@ -85,7 +70,7 @@ function routesToBrowser(source) {
       index = close;
       continue;
     }
-    return OTHER_TYPES.has(text.split(/\s+/)[0] ?? "");
+    return BROWSER_TYPES.has(text.split(/\s+/)[0] ?? "");
   }
   return false;
 }
@@ -94,28 +79,30 @@ function scanContent(source, ctx) {
   const content = [];
   for (let index = 0; index < raw.length; index += 1) {
     const number = index + 1;
-    const text = (raw[index] ?? "").trim();
+    const full = raw[index] ?? "";
+    const text = full.trim();
+    const column = full.length - full.trimStart().length + 1;
     if (text === "")
       continue;
     if (content.length === 0 && text === "---") {
       const close = raw.findIndex((line, at) => at > index && line.trim() === "---");
       if (close < 0) {
-        throw inputError(number, "the front matter is not closed by a line of three dashes");
+        throw inputError(number, "the front matter is not closed by a line of three dashes", column);
       }
-      outside(ctx, number, text, "the front matter is outside the supported grammar");
+      outside(ctx, { number, column, text }, "the front matter is outside the supported grammar");
       index = close;
       continue;
     }
     if (text.startsWith("%%{")) {
-      outside(ctx, number, text, "a directive is outside the supported grammar");
+      outside(ctx, { number, column, text }, "a directive is outside the supported grammar");
       continue;
     }
     if (text.startsWith("%%"))
       continue;
     if (xmlSafe(text) !== text) {
-      ctx.warnings.push(`line ${number}: each character outside the XML 1.0 range is shown as U+FFFD`);
+      ctx.warnings.push(`line ${number}: ${FORBIDDEN_CHAR_WARNING}`);
     }
-    content.push({ number, text });
+    content.push({ number, column, text });
   }
   return content;
 }
@@ -125,17 +112,119 @@ function headerOf(content, ctx) {
     throw new RenderError("E_INPUT", "the source names no Mermaid diagram type");
   }
   const word = head.text.split(/\s+/)[0] ?? "";
-  const kind = HEADERS.get(head.text);
+  const kind = NATIVE_HEADERS.get(head.text);
   if (kind !== void 0) {
-    return { kind, headerLine: head.number, lines: content.slice(1), lenient: ctx.lenient, warnings: ctx.warnings };
+    return { kind, headerLine: head.number, headerColumn: head.column, lines: content.slice(1), lenient: ctx.lenient, warnings: ctx.warnings };
   }
-  if (OTHER_TYPES.has(word)) {
-    throw new RenderError("E_UNSUPPORTED", `line ${head.number}: ${word} diagrams need the browser stage; the native layouts draw classDiagram, stateDiagram-v2 and sequenceDiagram`, { line: head.number });
+  if (BROWSER_TYPES.has(word)) {
+    throw new RenderError("E_UNSUPPORTED", `line ${head.number}: ${word} diagrams need the browser stage; the native layouts draw classDiagram, stateDiagram-v2 and sequenceDiagram`, { line: head.number, column: head.column });
   }
-  if (HEADERS.has(word)) {
-    throw inputError(head.number, `the header ${word} takes no other text on its line`);
+  if (NATIVE_HEADERS.has(word)) {
+    throw inputError(head.number, `the header ${word} takes no other text on its line`, head.column);
   }
-  throw inputError(head.number, `"${head.text}" does not name a Mermaid diagram type that this release draws`);
+  throw inputError(head.number, `"${head.text}" does not name a Mermaid diagram type that this release draws`, head.column);
+}
+
+// node_modules/@danielsimonjr/sciengjs/dist/mermaid/line-reader.js
+var LineReader = class {
+  /** The position of the next character to read. */
+  at = 0;
+  /** The line that the reader reads. */
+  text;
+  /** Makes a reader at the start of `text`. */
+  constructor(text) {
+    this.text = text;
+  }
+  /** True when the reader is at the end of the line. */
+  atEnd() {
+    return this.at >= this.text.length;
+  }
+  advance(n) {
+    count(n);
+    this.at += n;
+  }
+  /** Reads a run of spaces and tabs (only spaces when `spacesOnly`). Returns the length of the run. */
+  blanks(spacesOnly = false) {
+    const start = this.at;
+    while (this.at < this.text.length && isBlank(this.text.charCodeAt(this.at), spacesOnly))
+      this.advance(1);
+    return this.at - start;
+  }
+  /** Reads `word` when the line holds it at the position. Returns true when it read the word. */
+  literal(word) {
+    if (!this.text.startsWith(word, this.at))
+      return false;
+    this.advance(word.length);
+    return true;
+  }
+  /** Reads the first word of `words` that the line holds at the position. List a longer word before its prefix. */
+  oneOf(words) {
+    for (const word of words)
+      if (this.literal(word))
+        return word;
+    return void 0;
+  }
+  /**
+   * Reads an identifier: a letter or an underscore, then letters, digits and underscores. With `hyphens`, a hyphen
+   * that a letter, a digit or an underscore follows is part of the identifier too. Returns undefined, and reads
+   * nothing, when no identifier starts at the position.
+   */
+  id(hyphens) {
+    const start = this.at;
+    if (!isIdStart(this.text.charCodeAt(this.at)))
+      return void 0;
+    this.advance(1);
+    for (; ; ) {
+      while (isIdPart(this.text.charCodeAt(this.at)))
+        this.advance(1);
+      if (!hyphens || this.text[this.at] !== "-" || !isIdPart(this.text.charCodeAt(this.at + 1)))
+        break;
+      this.advance(1);
+    }
+    return this.text.slice(start, this.at);
+  }
+  /**
+   * Reads the rest of the line and returns it. Returns undefined when the rest holds a line terminator (CR, LF,
+   * U+2028 or U+2029), which the `.` of a regular expression does not match, so a line keeps the result that the
+   * grammar gave it before.
+   */
+  rest() {
+    const start = this.at;
+    while (this.at < this.text.length) {
+      const code = this.text.charCodeAt(this.at);
+      if (code === 10 || code === 13 || code === 8232 || code === 8233)
+        return void 0;
+      this.advance(1);
+    }
+    return this.text.slice(start);
+  }
+};
+function isBlank(code, spacesOnly) {
+  return code === 32 || !spacesOnly && code === 9;
+}
+function isIdStart(code) {
+  return code >= 65 && code <= 90 || code >= 97 && code <= 122 || code === 95;
+}
+function isIdPart(code) {
+  return isIdStart(code) || code >= 48 && code <= 57;
+}
+function readKeywordLine(text, words) {
+  const r = new LineReader(text);
+  const word = r.oneOf(words);
+  if (word === void 0)
+    return void 0;
+  if (r.atEnd())
+    return { word, rest: "" };
+  if (r.blanks() === 0)
+    return void 0;
+  const rest = r.rest();
+  return rest === void 0 ? void 0 : { word, rest };
+}
+function readLabel(r, minBlanks, spacesOnly = false) {
+  if (r.blanks(spacesOnly) < minBlanks || !r.literal(":") || r.blanks(spacesOnly) < minBlanks)
+    return void 0;
+  const rest = r.rest();
+  return rest === void 0 || rest === "" ? void 0 : rest;
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/mermaid/class.js
@@ -156,9 +245,7 @@ var ARROW_SPECS = [
   ["..", { dashed: true, tail: "none", head: "none" }]
 ];
 var ARROW_TABLE = new Map(ARROW_SPECS);
-var ARROW_PATTERN = [...ARROW_SPECS].sort((left, right) => right[0].length - left[0].length).map(([token]) => token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-var IDENT_SOURCE = "[A-Za-z_][A-Za-z0-9_]*";
-var RELATION_PATTERN = new RegExp(`^(${IDENT_SOURCE}) +(?:"([^"]*)" )?(${ARROW_PATTERN}) +(?:"([^"]*)" )?(${IDENT_SOURCE})(?: *: *(.+))?$`);
+var ARROW_TOKENS = [...ARROW_SPECS].sort((left, right) => right[0].length - left[0].length).map(([token]) => token);
 var MEMBER_PATTERN = /^([A-Za-z_][A-Za-z0-9_]*) *:(.*)$/;
 var CLASS_PATTERN = /^class ([A-Za-z_][A-Za-z0-9_]*)(?:~([A-Za-z0-9_ ,]+)~)?(?:( *\{)| *\{([^{}]*)\})?$/;
 var DIRECTION_PATTERN = /^direction (TB|BT|LR|RL)$/;
@@ -186,26 +273,24 @@ function parseClassDiagram(src) {
       if (text === "}") {
         open = void 0;
       } else if (text.includes("{") || text.includes("}")) {
-        outside(src, line.number, text, "a brace inside a class body is outside the supported grammar");
+        outside(src, line, "a brace inside a class body is outside the supported grammar");
       } else {
         byName.get(open.name).members.push(text.trim());
       }
       continue;
     }
-    const relation = RELATION_PATTERN.exec(text);
-    if (relation !== null) {
-      const from = relation[1];
-      const to = relation[5];
-      const token = relation[3];
+    const relation = readRelation(text);
+    if (relation !== void 0) {
+      const { from, to, token } = relation;
       const arrow = ARROW_TABLE.get(token);
-      const rawLabel = relation[6];
+      const rawLabel = relation.label;
       relations.push({
         from,
         to,
         token,
         arrow: { dashed: arrow.dashed, tail: arrow.tail, head: arrow.head },
-        fromCardinality: relation[2],
-        toCardinality: relation[4],
+        fromCardinality: relation.fromCardinality,
+        toCardinality: relation.toCardinality,
         label: rawLabel === void 0 ? void 0 : rawLabel.trim(),
         line: line.number
       });
@@ -238,14 +323,14 @@ function parseClassDiagram(src) {
         byName.get(name).members.push(inline);
       }
       if (declaration[3] !== void 0) {
-        open = { name, line: line.number };
+        open = { name, line: line.number, column: line.column };
       }
       continue;
     }
     const directionLine = DIRECTION_PATTERN.exec(text);
     if (directionLine !== null) {
       if (sawDirection) {
-        outside(src, line.number, text, "a second direction line is outside the supported grammar");
+        outside(src, line, "a second direction line is outside the supported grammar");
         continue;
       }
       const value = directionLine[1];
@@ -255,17 +340,17 @@ function parseClassDiagram(src) {
       }
       continue;
     }
-    outside(src, line.number, text, "a construct is outside the supported grammar");
+    outside(src, line, "a construct is outside the supported grammar");
   }
   if (open !== void 0) {
     if (src.lenient) {
       src.warnings.push(`line ${open.line}: the body of class ${open.name} is not closed by a line with }; its members run to the end of the source`);
     } else {
-      throw inputError(open.line, `the body of class ${open.name} is not closed by a line with }`);
+      throw inputError(open.line, `the body of class ${open.name} is not closed by a line with }`, open.column);
     }
   }
   if (classes.length === 0 && relations.length === 0) {
-    throw inputError(src.headerLine, "the diagram holds no class or relation");
+    throw inputError(src.headerLine, "the diagram holds no class or relation", src.headerColumn);
   }
   return { direction, classes, relations };
 }
@@ -313,24 +398,56 @@ function classToDot(model) {
   out.push("}");
   return out.join("\n") + "\n";
 }
+function readCardinality(r) {
+  if (!r.literal('"'))
+    return void 0;
+  const start = r.at;
+  while (!r.atEnd() && r.text[r.at] !== '"')
+    r.literal(r.text[r.at]);
+  const text = r.text.slice(start, r.at);
+  return r.literal('" ') ? text : null;
+}
+function readRelation(text) {
+  const r = new LineReader(text);
+  const from = r.id(false);
+  if (from === void 0 || r.blanks(true) === 0)
+    return void 0;
+  const fromCardinality = readCardinality(r);
+  if (fromCardinality === null)
+    return void 0;
+  const token = r.oneOf(ARROW_TOKENS);
+  if (token === void 0 || r.blanks(true) === 0)
+    return void 0;
+  const toCardinality = readCardinality(r);
+  if (toCardinality === null)
+    return void 0;
+  const to = r.id(false);
+  if (to === void 0)
+    return void 0;
+  if (r.atEnd())
+    return { from, fromCardinality, token, toCardinality, to, label: void 0 };
+  const label = readLabel(r, 0, true);
+  return label === void 0 ? void 0 : { from, fromCardinality, token, toCardinality, to, label };
+}
 
 // node_modules/@danielsimonjr/sciengjs/dist/mermaid/sequence.js
 var ID_SOURCE = "[A-Za-z_][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+)*";
-var PARTICIPANT_RE = new RegExp(`^(?:participant|actor)[ \\t]+(${ID_SOURCE})(?:[ \\t]+as[ \\t]+(.+))?$`);
 var ACTIVATION_RE = new RegExp(`^(activate|deactivate)[ \\t]+(${ID_SOURCE})$`);
-var NOTE_RE = new RegExp(`^Note[ \\t]+(left of|right of|over)[ \\t]+(${ID_SOURCE})(?:[ \\t]*,[ \\t]*(${ID_SOURCE}))?[ \\t]*:[ \\t]*(.+)$`);
-var BLOCK_RE = /^(loop|alt|par)(?:[ \t]+(.*))?$/;
-var BRANCH_RE = /^(else|and)(?:[ \t]+(.*))?$/;
 var END_RE = /^end$/;
-var UNSUPPORTED_BLOCK_RE = /^(opt|critical|break|rect)(?:[ \t]+(.*))?$/;
-var MESSAGE_RE = new RegExp(`^(${ID_SOURCE})[ \\t]*(-->>|->>|-->|->)[ \\t]*([+-]?)[ \\t]*(${ID_SOURCE})[ \\t]*:[ \\t]*(.*)$`);
-var ANY_BLOCK_OPENER_RE = /^(?:loop|alt|par|opt|critical|break|rect)(?:[ \t]+.*)?$/;
+var SUPPORTED_BLOCKS = ["loop", "alt", "par"];
+var BRANCH_WORDS = ["else", "and"];
+var UNSUPPORTED_BLOCKS = ["opt", "critical", "break", "rect"];
+var ANY_BLOCK = [...SUPPORTED_BLOCKS, ...UNSUPPORTED_BLOCKS];
+var NOTE_PLACES = ["left of", "right of", "over"];
+var PARTICIPANT_WORDS = ["participant", "actor"];
+var ARROWS = ["-->>", "->>", "-->", "->"];
 function parseSequenceDiagram(src) {
   const participants = [];
   const byId = /* @__PURE__ */ new Map();
   const active = /* @__PURE__ */ new Map();
   const rootEvents = [];
   const blocks = [];
+  const openedAt = /* @__PURE__ */ new Map();
   let skipDepth = 0;
   const activeOf = (id) => active.get(id) ?? 0;
   const ensure = (id, createdOn) => {
@@ -352,16 +469,15 @@ function parseSequenceDiagram(src) {
     const line = row.number;
     const text = row.text;
     if (skipDepth > 0) {
-      if (ANY_BLOCK_OPENER_RE.test(text))
+      if (readKeywordLine(text, ANY_BLOCK) !== void 0)
         skipDepth += 1;
       else if (text === "end")
         skipDepth -= 1;
       continue;
     }
-    let m = PARTICIPANT_RE.exec(text);
-    if (m) {
-      const id = m[1];
-      const alias = m[2];
+    const p = readParticipant(text);
+    if (p) {
+      const { id, alias } = p;
       const existing = byId.get(id);
       if (existing) {
         if (alias !== void 0)
@@ -373,7 +489,7 @@ function parseSequenceDiagram(src) {
       }
       continue;
     }
-    m = ACTIVATION_RE.exec(text);
+    let m = ACTIVATION_RE.exec(text);
     if (m) {
       const id = m[2];
       if (m[1] === "activate") {
@@ -381,22 +497,21 @@ function parseSequenceDiagram(src) {
         active.set(id, activeOf(id) + 1);
         container().push({ kind: "activate", id, line });
       } else if (activeOf(id) === 0) {
-        outside(src, line, text, id + " is not active");
+        outside(src, row, id + " is not active");
       } else {
         active.set(id, activeOf(id) - 1);
         container().push({ kind: "deactivate", id, line });
       }
       continue;
     }
-    m = NOTE_RE.exec(text);
-    if (m) {
-      const where = m[1];
-      const second = m[3];
+    const note = readNote(text);
+    if (note) {
+      const { where, second } = note;
       if (where !== "over" && second !== void 0) {
-        outside(src, line, text, "a note on the left or right names one participant");
+        outside(src, row, "a note on the left or right names one participant");
         continue;
       }
-      const ids = [m[2]];
+      const ids = [note.first];
       if (second !== void 0)
         ids.push(second);
       for (const id of ids)
@@ -405,63 +520,63 @@ function parseSequenceDiagram(src) {
         kind: "note",
         position: where === "left of" ? "left" : where === "right of" ? "right" : "over",
         ids,
-        text: m[4].trim(),
+        text: note.body.trim(),
         line
       });
       continue;
     }
-    m = BLOCK_RE.exec(text);
-    if (m) {
-      const label = (m[2] ?? "").trim();
+    const opener = readKeywordLine(text, SUPPORTED_BLOCKS);
+    if (opener) {
+      const label = opener.rest.trim();
       const block = {
         kind: "block",
-        type: m[1],
+        type: opener.word,
         line,
         branches: [{ label, line, events: [] }]
       };
+      if (blocks.length >= MAX_NESTING)
+        throw nestingError("sequence diagram", line, row.column);
       container().push(block);
       blocks.push(block);
+      openedAt.set(block, row.column);
       continue;
     }
-    m = BRANCH_RE.exec(text);
-    if (m) {
-      const word = m[1];
+    const branch = readKeywordLine(text, BRANCH_WORDS);
+    if (branch) {
+      const word = branch.word;
       const needed = word === "else" ? "alt" : "par";
       const top = blocks[blocks.length - 1];
       if (!top || top.type !== needed) {
-        outside(src, line, text, word + " has no open " + needed + " block");
+        outside(src, row, word + " has no open " + needed + " block");
         continue;
       }
-      top.branches.push({ label: (m[2] ?? "").trim(), line, events: [] });
+      top.branches.push({ label: branch.rest.trim(), line, events: [] });
       continue;
     }
     if (END_RE.test(text)) {
       const top = blocks[blocks.length - 1];
       if (!top) {
-        outside(src, line, text, "end has no open block");
+        outside(src, row, "end has no open block");
         continue;
       }
       blocks.pop();
       continue;
     }
-    if (UNSUPPORTED_BLOCK_RE.test(text)) {
-      outside(src, line, text, "a block is outside the supported grammar");
+    if (readKeywordLine(text, UNSUPPORTED_BLOCKS) !== void 0) {
+      outside(src, row, "a block is outside the supported grammar");
       skipDepth = 1;
       continue;
     }
-    m = MESSAGE_RE.exec(text);
-    if (m) {
-      const from = m[1];
-      const token = m[2];
-      const marker = m[3];
-      const to = m[4];
-      const body = m[5].trim();
+    const message = readMessage(text);
+    if (message) {
+      const { from, token, marker, to } = message;
+      const body = message.body.trim();
       if (body === "") {
-        outside(src, line, text, "a message has no text");
+        outside(src, row, "a message has no text");
         continue;
       }
       if (marker === "-" && activeOf(from) === 0) {
-        outside(src, line, text, from + " is not active");
+        outside(src, row, from + " is not active");
         continue;
       }
       ensure(from, line);
@@ -489,21 +604,78 @@ function parseSequenceDiagram(src) {
       });
       continue;
     }
-    outside(src, line, text, "a construct is outside the supported grammar");
+    outside(src, row, "a construct is outside the supported grammar");
   }
   let open = blocks.pop();
   while (open) {
     if (src.lenient) {
       src.warnings.push("line " + open.line + ": the " + open.type + " block is not closed by an end line; it runs to the end of the source");
     } else {
-      throw inputError(open.line, "the " + open.type + " block is not closed by an end line");
+      throw inputError(open.line, "the " + open.type + " block is not closed by an end line", openedAt.get(open));
     }
     open = blocks.pop();
   }
   if (participants.length === 0) {
-    throw inputError(src.headerLine, "the diagram holds no participant or message");
+    throw inputError(src.headerLine, "the diagram holds no participant or message", src.headerColumn);
   }
   return { participants, events: rootEvents };
+}
+function readParticipant(text) {
+  const r = new LineReader(text);
+  if (r.oneOf(PARTICIPANT_WORDS) === void 0 || r.blanks() === 0)
+    return void 0;
+  const id = r.id(true);
+  if (id === void 0)
+    return void 0;
+  if (r.atEnd())
+    return { id, alias: void 0 };
+  if (r.blanks() === 0 || !r.literal("as") || r.blanks() === 0)
+    return void 0;
+  const alias = r.rest();
+  return alias === void 0 || alias === "" ? void 0 : { id, alias };
+}
+function readNote(text) {
+  const r = new LineReader(text);
+  if (!r.literal("Note") || r.blanks() === 0)
+    return void 0;
+  const where = r.oneOf(NOTE_PLACES);
+  if (where === void 0 || r.blanks() === 0)
+    return void 0;
+  const first = r.id(true);
+  if (first === void 0)
+    return void 0;
+  r.blanks();
+  let second;
+  if (r.literal(",")) {
+    r.blanks();
+    second = r.id(true);
+    if (second === void 0)
+      return void 0;
+  }
+  const body = readLabel(r, 0);
+  return body === void 0 ? void 0 : { where, first, second, body };
+}
+function readMessage(text) {
+  const r = new LineReader(text);
+  const from = r.id(true);
+  if (from === void 0)
+    return void 0;
+  r.blanks();
+  const token = r.oneOf(ARROWS);
+  if (token === void 0)
+    return void 0;
+  r.blanks();
+  const marker = r.oneOf(["+", "-"]) ?? "";
+  if (marker !== "")
+    r.blanks();
+  const to = r.id(true);
+  if (to === void 0)
+    return void 0;
+  r.blanks();
+  if (!r.literal(":"))
+    return void 0;
+  const body = r.rest();
+  return body === void 0 ? void 0 : { from, token, marker, to, body };
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/mermaid/sequence-layout.js
@@ -529,9 +701,6 @@ var BLOCK_SIDE = 30;
 var FONT_SIZE = 14;
 function textWidth(value) {
   return value.length * CHAR_WIDTH;
-}
-function escapeXml(value) {
-  return xmlSafe(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 }
 function spanX(extent, first, second) {
   const low = first <= second ? first : second;
@@ -754,24 +923,29 @@ function layoutSequence(model) {
 
 // node_modules/@danielsimonjr/sciengjs/dist/mermaid/state.js
 var IDENT = "[A-Za-z_][A-Za-z0-9_]*";
-var MARKER = `(\\[\\*\\]|${IDENT})`;
 var RESERVED_WORDS = /* @__PURE__ */ new Set(["state", "note", "direction", "classDef", "class", "style"]);
 var DIRECTION_LINE = /^direction[ \t]+(TB|BT|LR|RL)$/;
 var COMPOSITE_OPENER = new RegExp(`^state[ \\t]+(?:${IDENT})[ \\t]?\\{$`);
-var TRANSITION_LINE = new RegExp(`^${MARKER}[ \\t]+-->[ \\t]+${MARKER}(?:[ \\t]+:[ \\t]+(.+))?$`);
 var QUOTED_STATE_LINE = new RegExp(`^state[ \\t]+"([^"]+)"[ \\t]+as[ \\t]+(${IDENT})$`);
 var NAMED_STATE_LINE = new RegExp(`^state[ \\t]+(${IDENT})$`);
 var BARE_STATE_LINE = new RegExp(`^${IDENT}$`);
+function readMarker(r) {
+  return r.literal("[*]") ? "[*]" : r.id(false);
+}
 function readTransition(text) {
-  const match = TRANSITION_LINE.exec(text);
-  if (match === null) {
+  const r = new LineReader(text);
+  const from = readMarker(r);
+  if (from === void 0 || r.blanks() === 0 || !r.literal("-->") || r.blanks() === 0)
     return null;
-  }
-  const raw = match[3];
-  if (raw !== void 0 && raw.trim().length === 0) {
+  const to = readMarker(r);
+  if (to === void 0)
     return null;
-  }
-  return { from: match[1], to: match[2], label: raw === void 0 ? void 0 : raw.trim() };
+  if (r.atEnd())
+    return { from, to, label: void 0 };
+  const raw = readLabel(r, 1);
+  if (raw === void 0 || raw.trim().length === 0)
+    return null;
+  return { from, to, label: raw.trim() };
 }
 function declareState(states, id, line, label) {
   const existing = states.get(id);
@@ -794,7 +968,7 @@ function parseStateDiagram(src) {
     const directionMatch = DIRECTION_LINE.exec(text);
     if (directionMatch !== null) {
       if (sawDirection) {
-        outside(src, line.number, text, "a second direction line is outside the supported grammar");
+        outside(src, line, "a second direction line is outside the supported grammar");
         continue;
       }
       direction = directionMatch[1];
@@ -802,7 +976,7 @@ function parseStateDiagram(src) {
       continue;
     }
     if (COMPOSITE_OPENER.test(text)) {
-      outside(src, line.number, text, "a composite state is outside the supported grammar");
+      outside(src, line, "a composite state is outside the supported grammar");
       let depth = 1;
       let cursor = index + 1;
       while (cursor < src.lines.length && depth > 0) {
@@ -821,7 +995,7 @@ function parseStateDiagram(src) {
     const transition = readTransition(text);
     if (transition !== null) {
       if (transition.from === "[*]" && transition.to === "[*]") {
-        outside(src, line.number, text, "a start marker cannot also be an end marker");
+        outside(src, line, "a start marker cannot also be an end marker");
         continue;
       }
       transitions.push({ from: transition.from, to: transition.to, label: transition.label, line: line.number });
@@ -847,15 +1021,12 @@ function parseStateDiagram(src) {
       declareState(states, text, line);
       continue;
     }
-    outside(src, line.number, text, "a construct is outside the supported grammar");
+    outside(src, line, "a construct is outside the supported grammar");
   }
   if (states.size === 0 && transitions.length === 0) {
-    throw inputError(src.headerLine, "the diagram holds no state or transition");
+    throw inputError(src.headerLine, "the diagram holds no state or transition", src.headerColumn);
   }
   return { direction, states: [...states.values()], transitions };
-}
-function escapeDotText(text) {
-  return xmlSafe(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 function stateToDot(model) {
   const lines = [
@@ -870,13 +1041,13 @@ function stateToDot(model) {
     lines.push('  "end*" [shape=doublecircle, style=filled, fillcolor=black, width=0.2, label=""];');
   }
   for (const state of model.states) {
-    lines.push(`  "${escapeDotText(state.id)}" [label="${escapeDotText(state.label)}"];`);
+    lines.push(`  "${escapeDot(state.id)}" [label="${escapeDot(state.label)}"];`);
   }
   for (const transition of model.transitions) {
     const from = transition.from === "[*]" ? "start*" : transition.from;
     const to = transition.to === "[*]" ? "end*" : transition.to;
-    const label = transition.label === void 0 ? "" : ` [label="${escapeDotText(transition.label)}"]`;
-    lines.push(`  "${escapeDotText(from)}" -> "${escapeDotText(to)}"${label};`);
+    const label = transition.label === void 0 ? "" : ` [label="${escapeDot(transition.label)}"]`;
+    lines.push(`  "${escapeDot(from)}" -> "${escapeDot(to)}"${label};`);
   }
   lines.push("}");
   return lines.join("\n") + "\n";
@@ -893,8 +1064,8 @@ async function renderMermaidSvg(source, options) {
     const dot = await dotToSvg(stateToDot(parseStateDiagram(src)));
     return { svg: dot.svg, warnings: [...src.warnings, ...dot.warnings] };
   }
-  const svg = layoutSequence(parseSequenceDiagram(src));
-  return { svg, warnings: [...src.warnings] };
+  const clean = sanitizeSvg(layoutSequence(parseSequenceDiagram(src)));
+  return { svg: clean.svg, warnings: [...src.warnings, ...clean.warnings] };
 }
 
 export {
