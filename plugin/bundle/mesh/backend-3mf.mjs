@@ -2,18 +2,21 @@ import { createRequire as __createRequire } from 'node:module';import { fileURLT
 import {
   threemfByteLength,
   write3mf
-} from "../chunk-L76FZCQ3.mjs";
+} from "../chunk-OFTD4FQZ.mjs";
 import {
   readMeshes
-} from "../chunk-JV7ODNEK.mjs";
+} from "../chunk-RFIRDTH4.mjs";
+import "../chunk-CW455UDL.mjs";
+import "../chunk-YEIPCACA.mjs";
+import "../chunk-24YWW4HU.mjs";
 import {
   RenderError
-} from "../chunk-WYJQ7P44.mjs";
+} from "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/backend-3mf.js
-async function render(request) {
-  const meshes = await readMeshes(request);
+async function render(request, deps = {}) {
+  const meshes = await readMeshes(request, deps);
   const needed = threemfByteLength(meshes);
   const limitBytes = Math.floor(request.settings.maxMemoryMb * 1048576);
   if (needed > limitBytes) {

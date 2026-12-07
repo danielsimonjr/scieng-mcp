@@ -1,13 +1,17 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  assertFinite,
   drawCad,
   drawMeshes,
   readCadRequest,
   readMeshes
-} from "../chunk-JV7ODNEK.mjs";
+} from "../chunk-RFIRDTH4.mjs";
+import "../chunk-CW455UDL.mjs";
+import "../chunk-YEIPCACA.mjs";
+import "../chunk-24YWW4HU.mjs";
 import {
   RenderError
-} from "../chunk-WYJQ7P44.mjs";
+} from "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/dxf.js
@@ -20,6 +24,7 @@ function dxfByteLength(contours) {
   return contours.reduce((n, c) => n + BOUND.contour + BOUND.point * c.length, BOUND.fixed);
 }
 function writeDxf(contours) {
+  contours.forEach((contour, c) => contour.forEach((point, p) => assertFinite("dxf", `contour ${c} point ${p}`, point)));
   const parts = [group(0, "SECTION"), group(2, "HEADER"), group(9, "$ACADVER"), group(1, "AC1009"), group(0, "ENDSEC")];
   parts.push(group(0, "SECTION"), group(2, "ENTITIES"));
   for (const contour of contours) {

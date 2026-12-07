@@ -1,21 +1,22 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
-  DEFAULT_ASSETS_URL
-} from "./chunk-4CHML7X2.mjs";
-import {
   dotToSvg
-} from "./chunk-NP4BMKGN.mjs";
+} from "./chunk-FPAFDKFY.mjs";
 import {
   sourceText
-} from "./chunk-C4DREIKQ.mjs";
+} from "./chunk-AX43IZZD.mjs";
 import {
+  DEFAULT_ASSETS_URL,
   RESVG_WASM_FILE,
   bundledFontPathIn,
   readAsset
-} from "./chunk-SUGXCK3Q.mjs";
+} from "./chunk-KPDW6C6B.mjs";
+import {
+  MAX_SCALE
+} from "./chunk-24YWW4HU.mjs";
 import {
   RenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/graph/backend-png.js
 import { readFileSync } from "node:fs";
@@ -635,6 +636,10 @@ async function svgToPng(svg, options) {
   } catch (err) {
     throw new RenderError("E_INPUT", "resvg cannot read the SVG: " + (err instanceof Error ? err.message : String(err)));
   }
+  if (Math.round(resvg.width * options.scale) < 1 || Math.round(resvg.height * options.scale) < 1) {
+    resvg.free();
+    throw new RenderError("E_INPUT", `option scale ${options.scale} gives a png side of less than 1 pixel`);
+  }
   try {
     const limitMb = Math.min(options.maxMemoryMb, MAX_PNG_PIXEL_MB);
     const limitBytes = limitMb * 1048576;
@@ -855,6 +860,12 @@ function readScale(options) {
     return value;
   throw new RenderError("E_INPUT", "option scale must be a finite number greater than 0");
 }
+function readCappedScale(options) {
+  const scale = readScale(options);
+  if (scale > MAX_SCALE)
+    throw new RenderError("E_INPUT", `option scale must not be more than ${MAX_SCALE}`);
+  return scale;
+}
 async function render(request) {
   return renderPng(request, bundledFontPathIn(request.settings.assetsUrl));
 }
@@ -886,10 +897,19 @@ async function svgDocumentToPng(svg, request, scale = 1) {
   });
   return { bytes, warnings: rasterWarnings(svg, font) };
 }
+async function renderSvgStageToPng(request, draw) {
+  const { scale: _scale, ...rest } = request.options;
+  const scale = readCappedScale(request.options);
+  const svg = await draw(rest);
+  const png = await svgDocumentToPng(svg.svg, request, scale);
+  return { bytes: png.bytes, warnings: [...svg.warnings, ...png.warnings ?? []] };
+}
 
 export {
   readScale,
+  readCappedScale,
   render,
   renderPng,
-  svgDocumentToPng
+  svgDocumentToPng,
+  renderSvgStageToPng
 };

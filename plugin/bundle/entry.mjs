@@ -1,13 +1,46 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  stackOverflowError
+} from "./chunk-H343SDQN.mjs";
+import {
+  describeThrown,
+  parentLauncher,
+  setBrowserLauncher,
+  setProfileRoot
+} from "./chunk-AR67YSHY.mjs";
+import "./chunk-GV4YAMIC.mjs";
+import {
   RENDER_ERROR_CODES,
   RenderError,
   isRenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
 import "./chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/worker/entry.js
 import { parentPort, workerData } from "node:worker_threads";
+
+// node_modules/@danielsimonjr/sciengjs/dist/worker/wasm-limit.js
+function installWasmLimit(limitMb) {
+  const limitBytes = limitMb * 2 ** 20;
+  const memories = /* @__PURE__ */ new Set();
+  const proto = globalThis.WebAssembly.Memory.prototype;
+  const grow = proto.grow;
+  let refused = false;
+  proto.grow = function(delta) {
+    memories.add(this);
+    let total = delta * 65536;
+    for (const memory of memories)
+      total += memory.buffer.byteLength;
+    if (total > limitBytes) {
+      refused = true;
+      throw new RangeError(`WebAssembly memory over the limit of ${limitMb} MB`);
+    }
+    return grow.call(this, delta);
+  };
+  return { limitMb, tripped: () => refused };
+}
+
+// node_modules/@danielsimonjr/sciengjs/dist/worker/entry.js
 var __rewriteRelativeImportExtension = function(path, preserveJsx) {
   if (typeof path === "string" && /^\.\.?\//.test(path)) {
     return path.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m, tsx, d, ext, cm) {
@@ -16,7 +49,7 @@ var __rewriteRelativeImportExtension = function(path, preserveJsx) {
   }
   return path;
 };
-async function run(job2) {
+async function run(job2, wasm2) {
   try {
     const mod = await import(__rewriteRelativeImportExtension(job2.moduleUrl));
     if (typeof mod.render !== "function") {
@@ -25,15 +58,24 @@ async function run(job2) {
     const out = await mod.render(job2.request);
     return { ok: true, bytes: out.bytes, warnings: out.warnings ?? [], backend: out.backend, assets: out.assets };
   } catch (err) {
+    if (wasm2?.tripped()) {
+      return { ok: false, code: "E_LIMIT", message: `render exceeded the WebAssembly memory limit of ${wasm2.limitMb} MB` };
+    }
+    const overflow = stackOverflowError(err);
+    if (overflow !== void 0)
+      return { ok: false, code: overflow.code, message: overflow.message };
     if (isRenderError(err)) {
       return { ok: false, code: err.code, message: err.message, line: err.line, column: err.column };
     }
-    const message2 = err instanceof Error ? err.message : String(err);
-    return { ok: false, code: "E_INTERNAL", message: message2 };
+    return { ok: false, code: "E_INTERNAL", message: describeThrown(err) };
   }
 }
 var job = workerData;
-var message = await run(job);
+setProfileRoot(job.jobDir);
+if (parentPort !== null)
+  setBrowserLauncher(parentLauncher(parentPort));
+var wasm = job.maxMemoryMb === void 0 ? void 0 : installWasmLimit(job.maxMemoryMb);
+var message = await run(job, wasm);
 if (!message.ok && !RENDER_ERROR_CODES.includes(message.code)) {
   message.code = "E_INTERNAL";
 }

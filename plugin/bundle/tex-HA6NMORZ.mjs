@@ -1,7 +1,15 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  count
+} from "./chunk-CW455UDL.mjs";
+import {
+  MAX_NESTING,
+  nestingError
+} from "./chunk-H343SDQN.mjs";
+import {
   RenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
+import "./chunk-OP543J2H.mjs";
 
 // node_modules/@mathjax/src/mjs/core/DOMAdaptor.js
 var AbstractDOMAdaptor = class {
@@ -8572,13 +8580,13 @@ function readKeyval(text, l3keys = false) {
   }
   return options2;
 }
-function removeBraces(text, count) {
-  if (count === 0) {
+function removeBraces(text, count2) {
+  if (count2 === 0) {
     return text.replace(/^\s+/, "").replace(/([^\\\s]|^)((?:\\\\)*(?:\\\s)?)?\s+$/, "$1$2");
   }
-  while (count > 0) {
+  while (count2 > 0) {
     text = text.trim().slice(1, -1);
-    count--;
+    count2--;
   }
   return text;
 }
@@ -15880,12 +15888,12 @@ function CommonMrowMixin(Base2) {
           stretchy.push(child);
         }
       }
-      const count = stretchy.length;
+      const count2 = stretchy.length;
       const nodeCount = this.childNodes.length;
-      if (count && nodeCount > 1) {
+      if (count2 && nodeCount > 1) {
         let H2 = 0;
         let D = 0;
-        const all = count > 1 && count === nodeCount;
+        const all = count2 > 1 && count2 === nodeCount;
         for (const child of this.childNodes) {
           const noStretch = child.stretch.dir === DIRECTION.None;
           if (all || noStretch) {
@@ -17717,11 +17725,11 @@ function CommonScriptbaseMixin(Base2) {
           stretchy.push(child);
         }
       }
-      const count = stretchy.length;
+      const count2 = stretchy.length;
       const nodeCount = this.childNodes.length;
-      if (count && nodeCount > 1) {
+      if (count2 && nodeCount > 1) {
         let W = 0;
-        const all = count > 1 && count === nodeCount;
+        const all = count2 > 1 && count2 === nodeCount;
         for (const child of this.childNodes) {
           const noStretch = child.stretch.dir === DIRECTION.None;
           if (all || noStretch) {
@@ -18329,10 +18337,10 @@ function CommonMtableMixin(Base2) {
           }
         }
       }
-      const count = stretchy.length;
-      if (count && W === null) {
+      const count2 = stretchy.length;
+      if (count2 && W === null) {
         W = 0;
-        const all = count === this.childNodes.length;
+        const all = count2 === this.childNodes.length;
         for (const row of this.tableRows) {
           const cell = row.getChild(i);
           if (cell) {
@@ -19153,12 +19161,12 @@ function CommonMtrMixin(Base2) {
           stretchy.push(child);
         }
       }
-      const count = stretchy.length;
+      const count2 = stretchy.length;
       const nodeCount = this.childNodes.length;
-      if (count && nodeCount > 1 && !HD) {
+      if (count2 && nodeCount > 1 && !HD) {
         let H2 = 0;
         let D = 0;
-        const all = count > 1 && count === nodeCount;
+        const all = count2 > 1 && count2 === nodeCount;
         for (const mtd of children) {
           const child = mtd.childNodes[0];
           const noStretch = child.stretch.dir === DIRECTION.None;
@@ -28564,12 +28572,12 @@ var AmsMethods = {
     if (n.match(/[^0-9]/)) {
       throw new TexError_default("PositiveIntegerArg", "Argument to %1 must be a positive integer", "\\begin{" + name + "}");
     }
-    let count = parseInt(n, 10);
-    while (count > 0) {
+    let count2 = parseInt(n, 10);
+    while (count2 > 0) {
       align += "rl";
       balign += "bt";
       spacing.push("0em 0em");
-      count--;
+      count2--;
     }
     const spaceStr = spacing.join(" ");
     if (taggable) {
@@ -53928,7 +53936,68 @@ function standaloneSvg(container) {
   const head = `<svg xmlns="http://www.w3.org/2000/svg" width="${exToPx(width)}px" height="${exToPx(height)}px" viewBox="${viewBox}"`;
   return head + element.slice(open[0].length - 1);
 }
+var OPENERS = ["\\left", "\\begin"];
+var CLOSERS = ["\\right", "\\end"];
+var CHEM_COMMANDS = ["\\ce", "\\pu"];
+function scanTex(source, maxNesting, maxChemChars) {
+  let depth = 0;
+  let i = 0;
+  let chem = 0;
+  let chemDepth = -1;
+  let chemPending = false;
+  while (i < source.length) {
+    const ch = source[i];
+    let step = 1;
+    let word;
+    if (ch === "\\") {
+      word = /^\\[A-Za-z]+/.exec(source.slice(i, i + 8))?.[0];
+      if (word !== void 0 && OPENERS.includes(word))
+        depth += 1;
+      else if (word !== void 0 && CLOSERS.includes(word))
+        depth -= 1;
+      step = word === void 0 ? 2 : word.length;
+      if ((word === "\\begin" || word === "\\end") && source[i + step] === "{") {
+        const close = source.indexOf("}", i + step);
+        step = close < 0 ? source.length - i : close + 1 - i;
+      }
+    } else if (ch === "{") {
+      depth += 1;
+    } else if (ch === "}") {
+      depth -= 1;
+    }
+    if (depth > maxNesting)
+      throw nestingError("math source");
+    step = Math.min(step, source.length - i);
+    if (chemPending && ch !== " " && ch !== "	" && ch !== "\n" && ch !== "\r") {
+      chemPending = false;
+      if (ch === "{")
+        chemDepth = depth;
+      else
+        chem += 1;
+    }
+    if (chemDepth >= 0) {
+      chem += step;
+      if (depth < chemDepth)
+        chemDepth = -1;
+    }
+    if (chem > maxChemChars) {
+      throw new RenderError("E_LIMIT", `the \\ce and \\pu arguments of the math source hold more than ${maxChemChars} characters (maxChemChars)`);
+    }
+    if (chemDepth < 0 && word !== void 0 && CHEM_COMMANDS.includes(word))
+      chemPending = true;
+    count(step);
+    i += step;
+  }
+  return chem;
+}
+function chemArgumentChars(source) {
+  return scanTex(source, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY);
+}
+function checkTexNesting(source, maxChemChars = Number.POSITIVE_INFINITY) {
+  scanTex(source, MAX_NESTING, maxChemChars);
+}
 async function mathToSvg(source, options2) {
+  checkTexNesting(source, options2.maxChemChars);
   const tex = stripRequires(source);
   const adaptor = liteAdaptor();
   RegisterHTMLHandler(adaptor);
@@ -53952,9 +54021,15 @@ async function mathToSvg(source, options2) {
   rejectFontFallback(svg);
   return svg;
 }
-
 export {
-  mathToSvg
+  MATH_PACKAGES,
+  checkTexNesting,
+  chemArgumentChars,
+  exToPx,
+  mathToSvg,
+  rejectFontFallback,
+  standaloneSvg,
+  stripRequires
 };
 /*! Bundled license information:
 

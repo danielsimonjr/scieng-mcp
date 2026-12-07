@@ -1,16 +1,17 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
   plotlyPageHtml
-} from "../chunk-OCWU55SS.mjs";
+} from "../chunk-Z3AOFCQQ.mjs";
 import {
   PLOTLY_CDN_URL,
   PLOTLY_SRI
-} from "../chunk-UDEV2G2S.mjs";
+} from "../chunk-WKEI7PO3.mjs";
 import {
   readPlotFigure,
   readPlotOptions
-} from "../chunk-TQ56VOOR.mjs";
-import "../chunk-WYJQ7P44.mjs";
+} from "../chunk-JAZ5X7H7.mjs";
+import "../chunk-5GOVO7M7.mjs";
+import "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/plot/backend-html.js

@@ -13,7 +13,9 @@ var RENDER_ERROR_CODES = [
 ];
 var RenderError = class extends Error {
   code;
+  /** The one-based source line of the failure, or undefined. */
   line;
+  /** The one-based column on `line`, in UTF-16 code units, or undefined. */
   column;
   constructor(code, message, position = {}) {
     super(message);
@@ -33,13 +35,24 @@ function isRenderError(value) {
   }
   return RENDER_ERROR_CODES.includes(code);
 }
-function inputError(line, message) {
-  return new RenderError("E_INPUT", `line ${line}: ${message}`, { line });
+function withCleanupFailure(primary, failure) {
+  if (primary === void 0)
+    return failure;
+  if (typeof primary !== "object" || primary === null)
+    return primary;
+  const holder = primary;
+  if (holder.cause === void 0)
+    holder.cause = failure;
+  return primary;
+}
+function inputError(line, message, column) {
+  return new RenderError("E_INPUT", `line ${line}: ${message}`, column === void 0 ? { line } : { line, column });
 }
 
 export {
   RENDER_ERROR_CODES,
   RenderError,
   isRenderError,
+  withCleanupFailure,
   inputError
 };

@@ -1,17 +1,40 @@
 #!/usr/bin/env node
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
-  detectBundles,
+  serveBundles,
   texCoreFiles
-} from "./chunk-VHCRZQSZ.mjs";
+} from "./chunk-KZXYK7LB.mjs";
+import {
+  checkOptions
+} from "./chunk-YEIPCACA.mjs";
+import {
+  BROWSER_HEADERS,
+  NATIVE_HEADERS
+} from "./chunk-MSMYPKLX.mjs";
+import {
+  reapJob
+} from "./chunk-6EFT5NS7.mjs";
+import {
+  JOB_PREFIX,
+  describeThrown,
+  isLaunchRequest,
+  serveLaunch,
+  waitForExits
+} from "./chunk-AR67YSHY.mjs";
 import {
   loadConfig
-} from "./chunk-4CHML7X2.mjs";
-import "./chunk-SUGXCK3Q.mjs";
+} from "./chunk-KPDW6C6B.mjs";
+import "./chunk-24YWW4HU.mjs";
+import {
+  checkDelay,
+  startTimer
+} from "./chunk-GV4YAMIC.mjs";
 import {
   RENDER_ERROR_CODES,
-  RenderError
-} from "./chunk-WYJQ7P44.mjs";
+  RenderError,
+  isRenderError,
+  withCleanupFailure
+} from "./chunk-JNR7TRZQ.mjs";
 import {
   __export
 } from "./chunk-OP543J2H.mjs";
@@ -29156,8 +29179,8 @@ var require_core$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
       const formatOpt = opts.validateFormats;
       opts.validateFormats = false;
       this.RULES = (0, rules_1.getRules)();
-      checkOptions.call(this, removedOptions, opts, "NOT SUPPORTED");
-      checkOptions.call(this, deprecatedOptions, opts, "DEPRECATED", "warn");
+      checkOptions2.call(this, removedOptions, opts, "NOT SUPPORTED");
+      checkOptions2.call(this, deprecatedOptions, opts, "DEPRECATED", "warn");
       this._metaOpts = getMetaSchemaOptions.call(this);
       if (opts.formats) addInitialFormats.call(this);
       this._addVocabularies();
@@ -29456,7 +29479,7 @@ var require_core$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
   Ajv2.ValidationError = validation_error_1.default;
   Ajv2.MissingRefError = ref_error_1.default;
   exports.default = Ajv2;
-  function checkOptions(checkOpts, options, msg, log = "error") {
+  function checkOptions2(checkOpts, options, msg, log = "error") {
     for (const key in checkOpts) {
       const opt = key;
       if (opt in options) this.logger[log](`${msg}: option ${key}. ${checkOpts[opt]}`);
@@ -35124,19 +35147,26 @@ function toError(value) {
 
 // node_modules/@danielsimonjr/sciengjs/dist/pairs.js
 var MERMAID_NOTE = "types other than class, state and sequence need the browser stage";
+var TEX_NOTE = "the TeX bundles load on first use from texBundleUrl or cacheDir; a download needs allowNetwork tex-bundles";
+function mermaidRoutes(nativeStage) {
+  return [
+    { route: "native", stage: nativeStage, diagrams: [...NATIVE_HEADERS.keys()] },
+    { route: "browser", stage: "browser", diagrams: BROWSER_HEADERS }
+  ];
+}
 var PAIRS = [
   { type: "dot", format: "svg", stage: "graph" },
   { type: "dot", format: "png", stage: "graph" },
   { type: "dot", format: "pdf", stage: "browser" },
-  { type: "mermaid", format: "svg", stage: "graph", note: MERMAID_NOTE },
-  { type: "mermaid", format: "png", stage: "graph", note: MERMAID_NOTE },
-  { type: "mermaid", format: "pdf", stage: "browser" },
+  { type: "mermaid", format: "svg", stage: "graph", note: MERMAID_NOTE, routes: mermaidRoutes("graph") },
+  { type: "mermaid", format: "png", stage: "graph", note: MERMAID_NOTE, routes: mermaidRoutes("graph") },
+  { type: "mermaid", format: "pdf", stage: "browser", routes: mermaidRoutes("browser") },
   { type: "math", format: "svg", stage: "math" },
   { type: "math", format: "png", stage: "math" },
   { type: "math", format: "pdf", stage: "browser" },
-  { type: "tikz", format: "svg", stage: "tex" },
-  { type: "tikz", format: "png", stage: "tex" },
-  { type: "tikz", format: "pdf", stage: "browser" },
+  { type: "tikz", format: "svg", stage: "tex", note: TEX_NOTE },
+  { type: "tikz", format: "png", stage: "tex", note: TEX_NOTE },
+  { type: "tikz", format: "pdf", stage: "browser", note: TEX_NOTE },
   { type: "plot", format: "svg", stage: "plot" },
   { type: "plot", format: "png", stage: "plot" },
   { type: "plot", format: "pdf", stage: "browser" },
@@ -35166,7 +35196,15 @@ var PAIRS = [
   { type: "cad", format: "pdf", stage: "browser" },
   { type: "html", format: "png", stage: "browser" },
   { type: "html", format: "pdf", stage: "browser" },
-  { type: "html", format: "md", stage: "html" }
+  {
+    type: "html",
+    format: "md",
+    stage: "html",
+    routes: [
+      { route: "native", stage: "html" },
+      { route: "browser", stage: "browser", option: { name: "browser", value: true } }
+    ]
+  }
 ];
 function findPair(type, format) {
   return PAIRS.find((p) => p.type === type && p.format === format);
@@ -35182,13 +35220,9 @@ function backendUrl(name) {
 async function texPreload(settings, source) {
   if (typeof source !== "string")
     return void 0;
-  try {
-    detectBundles(source);
-  } catch {
-    return void 0;
-  }
   return texCoreFiles(settings);
 }
+var texServe = (settings) => serveBundles(settings);
 var DEFAULT_REGISTRY = {
   "dot:svg": { backend: "graph/viz", moduleUrl: backendUrl("graph/backend-svg") },
   "dot:png": { backend: "graph/viz+raster/resvg", moduleUrl: backendUrl("graph/backend-png") },
@@ -35197,6 +35231,7 @@ var DEFAULT_REGISTRY = {
   "math:pdf": { backend: "math/mathjax+browser/chromium", moduleUrl: backendUrl("math/backend-pdf") },
   "plot:svg": { backend: "plot/svg", moduleUrl: backendUrl("plot/backend-svg") },
   "plot:png": { backend: "plot/svg+raster/resvg", moduleUrl: backendUrl("plot/backend-png") },
+  "plot:pdf": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("plot/backend-pdf") },
   "plot:html": { backend: "plot/plotly", moduleUrl: backendUrl("plot/backend-html") },
   "mermaid:svg": { backend: "mermaid/native", moduleUrl: backendUrl("mermaid/backend-svg") },
   "mermaid:png": { backend: "mermaid/native+raster/resvg", moduleUrl: backendUrl("mermaid/backend-png") },
@@ -35225,9 +35260,9 @@ var DEFAULT_REGISTRY = {
   "cad:html": { backend: "mesh/manifold+viewer", moduleUrl: backendUrl("mesh/backend-html") },
   "cad:png": { backend: "mesh/manifold+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
   "cad:pdf": { backend: "mesh/manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
-  "tikz:svg": { backend: "tex/etex", moduleUrl: backendUrl("tex/backend-svg"), preload: texPreload },
-  "tikz:png": { backend: "tex/etex+raster/resvg", moduleUrl: backendUrl("tex/backend-png"), preload: texPreload },
-  "tikz:pdf": { backend: "tex/etex+browser/chromium", moduleUrl: backendUrl("tex/backend-pdf"), preload: texPreload },
+  "tikz:svg": { backend: "tex/etex", moduleUrl: backendUrl("tex/backend-svg"), preload: texPreload, serve: texServe },
+  "tikz:png": { backend: "tex/etex+raster/resvg", moduleUrl: backendUrl("tex/backend-png"), preload: texPreload, serve: texServe },
+  "tikz:pdf": { backend: "tex/etex+browser/chromium", moduleUrl: backendUrl("tex/backend-pdf"), preload: texPreload, serve: texServe },
   "sysml:svg": { backend: "sysml/graph", moduleUrl: backendUrl("sysml/backend-svg") },
   "sysml:png": { backend: "sysml/graph+raster/resvg", moduleUrl: backendUrl("sysml/backend-png") },
   "sysml:pdf": { backend: "sysml/graph+browser/chromium", moduleUrl: backendUrl("sysml/backend-pdf") }
@@ -35238,9 +35273,18 @@ function registryKey(type, format) {
 
 // node_modules/@danielsimonjr/sciengjs/dist/worker/run.js
 import { Worker } from "node:worker_threads";
-import { extname as extname2 } from "node:path";
+import { mkdtempSync, rmdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname as extname2, join } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-var DEFAULT_TERMINATE_WAIT_MS = 5e3;
+var DEFAULT_REAP_WAIT_MS = 3e4;
+var DEFAULT_TERMINATE_WAIT_MS = DEFAULT_REAP_WAIT_MS;
+var reapText = (problem) => `cleanup of the render job failed: ${problem}`;
+function withReapProblems(error62, problems) {
+  if (problems.length > 0)
+    withCleanupFailure(error62, new Error(problems.map(reapText).join("; ")));
+  return error62;
+}
 var VALUE_FLAGS = /* @__PURE__ */ new Set(["-e", "--eval", "-p", "--print", "--input-type"]);
 var MODE_FLAGS = /* @__PURE__ */ new Set(["-i", "--interactive", "-c", "--check"]);
 var SHORT_GROUP = /^-[epic]{2,}$/;
@@ -35280,18 +35324,18 @@ function constructWorker(ctor, base, parentArgv) {
   }
 }
 function createDefaultWorker(entry, data, maxMemoryMb) {
-  return constructWorker((options) => new Worker(entry, options), { workerData: data, resourceLimits: { maxOldGenerationSizeMb: maxMemoryMb } }, process.execArgv);
+  return constructWorker((options) => new Worker(entry, options), { workerData: data, resourceLimits: { maxOldGenerationSizeMb: maxMemoryMb }, ...data.ports === void 0 ? {} : { transferList: [...data.ports] } }, process.execArgv);
 }
 function stopWorker(worker, waitMs) {
   let timer;
   const bound = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`the worker did not stop within ${waitMs} ms`)), waitMs);
+    timer = startTimer(() => reject(new Error(`the worker did not stop within ${waitMs} ms`)), waitMs);
   });
   const stop = new Promise((resolve) => resolve(worker.terminate()));
   return Promise.race([stop, bound]).finally(() => clearTimeout(timer));
 }
 function messageOf(err) {
-  return err instanceof Error ? err.message : String(err);
+  return describeThrown(err);
 }
 function entryUrl() {
   const here = fileURLToPath2(import.meta.url);
@@ -35300,11 +35344,20 @@ function entryUrl() {
 function runInWorker(job, limits) {
   return new Promise((resolve, reject) => {
     const create = limits.createWorker ?? createDefaultWorker;
-    const worker = create(entryUrl(), job, limits.maxMemoryMb);
+    checkDelay(limits.timeoutMs);
+    const jobDir = mkdtempSync(join(tmpdir(), JOB_PREFIX));
+    let worker;
+    try {
+      worker = create(entryUrl(), { ...job, jobDir, maxMemoryMb: limits.maxMemoryMb }, limits.maxMemoryMb);
+    } catch (err) {
+      rmdirSync(jobDir);
+      throw new RenderError("E_INTERNAL", `cannot start the render worker: ${messageOf(err)}`);
+    }
     const terminateWaitMs = limits.terminateWaitMs ?? DEFAULT_TERMINATE_WAIT_MS;
+    const reapWaitMs = limits.reapWaitMs ?? DEFAULT_REAP_WAIT_MS;
     let settled = false;
     let timer;
-    const settle2 = (action) => {
+    const settle2 = (action, endsInError) => {
       if (settled)
         return;
       settled = true;
@@ -35312,34 +35365,66 @@ function runInWorker(job, limits) {
         clearTimeout(timer);
       stopWorker(worker, terminateWaitMs).then((exitCode) => {
         limits.onWorkerExit?.({ exitCode });
+      }).then(() => reapJob(jobDir, reapWaitMs, reapDeps()).then(async (problems) => {
+        const open2 = await waitForExits(browsers, Date.now() + reapWaitMs);
+        if (open2.length > 0)
+          problems.push(`the parent read no exit of the browsers ${open2.join(", ")}`);
+        return problems;
       }).then(action, (err) => {
-        reject(new RenderError("E_INTERNAL", `render worker did not stop cleanly: ${messageOf(err)}`));
+        action([`the reap threw: ${messageOf(err)}`]);
+      }), (err) => {
+        reapJob(jobDir, reapWaitMs, reapDeps()).catch(() => void 0);
+        if (endsInError)
+          action([`render worker did not stop cleanly: ${messageOf(err)}`]);
+        else
+          reject(new RenderError("E_INTERNAL", `render worker did not stop cleanly: ${messageOf(err)}`));
       });
     };
-    timer = setTimeout(() => {
-      settle2(() => reject(new RenderError("E_TIMEOUT", `render did not finish within ${limits.timeoutMs} ms`)));
+    timer = startTimer(() => {
+      settle2((problems) => reject(withReapProblems(new RenderError("E_TIMEOUT", `render did not finish within ${limits.timeoutMs} ms`), problems)), true);
     }, limits.timeoutMs);
-    worker.once("message", (msg) => {
-      settle2(() => {
+    const browsers = [];
+    const send = (event) => {
+      try {
+        worker.postMessage(event);
+      } catch {
+      }
+    };
+    const reapDeps = () => ({ mustSweep: process.platform !== "win32" && browsers.length > 0, ...limits.reapDeps });
+    const onMessage = (msg) => {
+      if (isLaunchRequest(msg)) {
+        if (settled)
+          return;
+        const child = serveLaunch(msg, send);
+        if (child !== void 0)
+          browsers.push(child);
+        return;
+      }
+      worker.off("message", onMessage);
+      onResult(msg);
+    };
+    worker.on("message", onMessage);
+    const onResult = (msg) => {
+      settle2((problems) => {
         if (msg.ok) {
-          resolve({ bytes: msg.bytes, warnings: msg.warnings, backend: msg.backend, assets: msg.assets });
+          resolve({ bytes: msg.bytes, warnings: [...msg.warnings, ...problems.map(reapText)], backend: msg.backend, assets: msg.assets });
         } else {
           const code = msg.code;
-          reject(new RenderError(code, msg.message, { line: msg.line, column: msg.column }));
+          reject(withReapProblems(new RenderError(code, msg.message, { line: msg.line, column: msg.column }), problems));
         }
-      });
-    });
+      }, !msg.ok);
+    };
     worker.once("error", (err) => {
-      settle2(() => {
-        if (err.code === "ERR_WORKER_OUT_OF_MEMORY") {
-          reject(new RenderError("E_LIMIT", `render exceeded the heap limit of ${limits.maxMemoryMb} MB`));
+      settle2((problems) => {
+        if (err?.code === "ERR_WORKER_OUT_OF_MEMORY") {
+          reject(withReapProblems(new RenderError("E_LIMIT", `render exceeded the heap limit of ${limits.maxMemoryMb} MB`), problems));
         } else {
-          reject(new RenderError("E_INTERNAL", `render worker failed: ${err.message}`));
+          reject(withReapProblems(new RenderError("E_INTERNAL", `render worker failed: ${messageOf(err)}`), problems));
         }
-      });
+      }, true);
     });
     worker.once("exit", (code) => {
-      settle2(() => reject(new RenderError("E_INTERNAL", `render worker exited with code ${code} before it returned`)));
+      settle2((problems) => reject(withReapProblems(new RenderError("E_INTERNAL", `render worker exited with code ${code} before it returned`), problems)), true);
     });
   });
 }
@@ -35374,7 +35459,48 @@ var MIME = {
   dxf: "image/vnd.dxf"
 };
 var encoder = new TextEncoder();
-async function renderWithRegistry(req, options, registry2, configDeps) {
+var BYTE_ORDER_MARK = "\uFEFF";
+function stripByteOrderMark(source) {
+  return source.startsWith(BYTE_ORDER_MARK) ? source.slice(BYTE_ORDER_MARK.length) : source;
+}
+async function renderWithRegistry(request, options, registry2, configDeps) {
+  try {
+    return await renderChecked(readRequest(request), options, registry2, configDeps);
+  } catch (err) {
+    if (isRenderError(err))
+      throw err;
+    throw new RenderError("E_INTERNAL", `the render failed: ${messageOf2(err)}`);
+  }
+}
+function readRequest(req) {
+  if (typeof req !== "object" || req === null || Array.isArray(req)) {
+    throw new RenderError("E_INPUT", "the request must be an object with type, format and source");
+  }
+  let copy;
+  try {
+    const { type, format, source, options } = req;
+    copy = { type, format, source, options };
+  } catch (err) {
+    throw new RenderError("E_INPUT", `cannot read the request: ${messageOf2(err)}`);
+  }
+  const opts = copy.options;
+  if (opts !== void 0) {
+    const proto = typeof opts === "object" && opts !== null ? Object.getPrototypeOf(opts) : void 0;
+    if (proto !== Object.prototype && proto !== null) {
+      throw new RenderError("E_INPUT", "the request options must be a plain object");
+    }
+    try {
+      copy.options = structuredClone(opts);
+    } catch (err) {
+      throw new RenderError("E_INPUT", `the request options cannot pass to the render worker: ${messageOf2(err)}`);
+    }
+  }
+  return copy;
+}
+function messageOf2(err) {
+  return err instanceof Error ? err.message : String(err);
+}
+async function renderChecked(req, options, registry2, configDeps) {
   const cfg = await loadConfig(options, configDeps);
   if (!INPUT_TYPES.includes(req.type)) {
     throw new RenderError("E_INPUT", `unknown input type: ${String(req.type)}`);
@@ -35386,6 +35512,7 @@ async function renderWithRegistry(req, options, registry2, configDeps) {
   if (pair === void 0) {
     throw new RenderError("E_UNSUPPORTED", `${req.type} to ${req.format} is not a supported pair`);
   }
+  checkOptions(req.type, req.format, req.options ?? {});
   const isBinary = BINARY_INPUT_TYPES.includes(req.type);
   if (isBinary && typeof req.source === "string") {
     throw new RenderError("E_INPUT", `${req.type} takes bytes, not text`);
@@ -35393,7 +35520,8 @@ async function renderWithRegistry(req, options, registry2, configDeps) {
   if (!isBinary && typeof req.source !== "string") {
     throw new RenderError("E_INPUT", `${req.type} takes text, not bytes`);
   }
-  const sourceBytes = typeof req.source === "string" ? encoder.encode(req.source).byteLength : req.source.byteLength;
+  const source = typeof req.source === "string" ? stripByteOrderMark(req.source) : req.source;
+  const sourceBytes = typeof source === "string" ? encoder.encode(source).byteLength : source.byteLength;
   if (sourceBytes > cfg.maxSourceBytes) {
     throw new RenderError("E_LIMIT", `source is ${sourceBytes} bytes; the limit is ${cfg.maxSourceBytes}`);
   }
@@ -35412,26 +35540,50 @@ async function renderWithRegistry(req, options, registry2, configDeps) {
     timeoutMs: cfg.timeoutMs,
     allowNetwork: cfg.allowNetwork,
     imageTimeoutMs: cfg.imageTimeoutMs,
+    profileRemoveMs: cfg.profileRemoveMs,
     maxCadNodes: cfg.maxCadNodes,
     maxCadFacets: cfg.maxCadFacets,
+    maxChemChars: cfg.maxChemChars,
+    maxMathChars: cfg.maxMathChars,
+    maxDrawingFacets: cfg.maxDrawingFacets,
     maxImageBytes: cfg.maxImageBytes,
     cacheDir: cfg.cacheDir,
     texBundleUrl: cfg.texBundleUrl
   };
-  const preloaded = entry.preload === void 0 ? void 0 : await entry.preload(settings, req.source).catch(() => void 0);
-  if (preloaded !== void 0)
-    settings.texCore = preloaded;
-  const out = await runInWorker({
-    moduleUrl: entry.moduleUrl,
-    backend: entry.backend,
-    request: {
-      type: req.type,
-      format: req.format,
-      source: req.source,
-      options: req.options ?? {},
-      settings
+  const started = performance.now();
+  if (entry.preload !== void 0) {
+    try {
+      const preloaded = await entry.preload(settings, source);
+      if (preloaded !== void 0)
+        settings.texCore = preloaded;
+    } catch (e) {
+      if (isRenderError(e))
+        settings.texCoreError = { code: e.code, message: e.message };
     }
-  }, { timeoutMs: cfg.timeoutMs, maxMemoryMb: cfg.maxMemoryMb });
+  }
+  const remainingMs = Math.floor(cfg.timeoutMs - (performance.now() - started));
+  if (remainingMs <= 0)
+    throw new RenderError("E_TIMEOUT", `render did not finish within ${cfg.timeoutMs} ms`);
+  const service = entry.serve?.(settings);
+  if (service !== void 0)
+    settings.texBundles = service.port;
+  let out;
+  try {
+    out = await runInWorker({
+      moduleUrl: entry.moduleUrl,
+      backend: entry.backend,
+      ...service === void 0 ? {} : { ports: [service.port] },
+      request: {
+        type: req.type,
+        format: req.format,
+        source,
+        options: req.options ?? {},
+        settings
+      }
+    }, { timeoutMs: remainingMs, maxMemoryMb: cfg.maxMemoryMb });
+  } finally {
+    service?.close();
+  }
   return {
     bytes: out.bytes,
     mime: MIME[req.format],
@@ -35444,17 +35596,28 @@ async function capabilitiesWithRegistry(options, registry2, configDeps) {
   const cfg = await loadConfig(options, configDeps);
   return PAIRS.map((pair) => {
     const registered = registry2[registryKey(pair.type, pair.format)] !== void 0;
-    const browserReady = pair.stage !== "browser" || cfg.browser !== void 0;
-    const ready = registered && browserReady;
-    const cap = { type: pair.type, format: pair.format, stage: pair.stage, ready };
+    const cap = { type: pair.type, format: pair.format, stage: pair.stage, ...readiness(pair.stage, registered, cfg) };
     if (pair.note !== void 0)
       cap.note = pair.note;
-    if (!registered)
-      cap.reason = "no backend is built in this release";
-    else if (!browserReady)
-      cap.reason = "no browser path is configured (SCIENG_BROWSER)";
+    if (pair.routes !== void 0) {
+      cap.routes = pair.routes.map((spec) => ({
+        route: spec.route,
+        stage: spec.stage,
+        ...readiness(spec.stage, registered, cfg),
+        ...spec.diagrams !== void 0 ? { diagrams: [...spec.diagrams] } : {},
+        ...spec.option !== void 0 ? { option: { ...spec.option } } : {}
+      }));
+    }
     return cap;
   });
+}
+function readiness(stage, registered, cfg) {
+  if (!registered)
+    return { ready: false, reason: "no backend is built in this release" };
+  if (stage === "browser" && cfg.browser === void 0) {
+    return { ready: false, reason: "no browser path is configured (SCIENG_BROWSER)" };
+  }
+  return { ready: true };
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/index.js
@@ -35468,7 +35631,7 @@ function capabilities(config2) {
 // src/render-lib.ts
 import { readFileSync, writeFileSync, renameSync, statSync, mkdirSync, rmSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { dirname, join, basename, extname as extname3 } from "node:path";
+import { dirname, join as join2, basename, extname as extname3 } from "node:path";
 function readInput(path, maxBytes = 512 * 1024) {
   const size = statSync(path).size;
   if (size > maxBytes) {
@@ -35484,11 +35647,11 @@ function readInputBytes(path, maxBytes) {
   return new Uint8Array(readFileSync(path));
 }
 function deriveOutputPath(input2, ext = ".svg") {
-  return join(dirname(input2), basename(input2, extname3(input2)) + ext);
+  return join2(dirname(input2), basename(input2, extname3(input2)) + ext);
 }
 function writeOutput(path, content) {
   mkdirSync(dirname(path), { recursive: true });
-  const tmp = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
+  const tmp = join2(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
   try {
     writeFileSync(tmp, content, { encoding: "utf-8", flag: "wx" });
     renameSync(tmp, path);
@@ -35638,8 +35801,8 @@ async function renderLatexSource(texSource, output2, opts = {}) {
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i];
     try {
-      const req = opts.scale === void 0 ? { type: "math", format, source: block.tex } : { type: "math", format, source: block.tex, options: { scale: opts.scale } };
-      results.push({ ok: true, bytes: (await render(req, config2)).bytes });
+      const rendered = format === "png" && opts.scale !== void 0 ? await render({ type: "math", format, source: block.tex, options: { scale: opts.scale } }, config2) : await render({ type: "math", format, source: block.tex }, config2);
+      results.push({ ok: true, bytes: rendered.bytes });
     } catch (err) {
       const code = err instanceof RenderError ? err.code : void 0;
       results.push({ ok: false, failure: { index: i, label: block.label, message: err.message, code }, err });
@@ -35942,7 +36105,7 @@ function applyEdits(documentXmlPath, replacements, preserveSpace = true) {
 // src/render-markdown.ts
 import { existsSync, linkSync, mkdirSync as mkdirSync2, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { basename as basename2, dirname as dirname2, extname as extname4, isAbsolute, join as join2 } from "node:path";
+import { basename as basename2, dirname as dirname2, extname as extname4, isAbsolute, join as join3 } from "node:path";
 var DEVICE_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 function assetFilePath(dir, name) {
   if (name === "") throw new Error("asset name must not be empty");
@@ -35952,7 +36115,7 @@ function assetFilePath(dir, name) {
   if (DEVICE_NAME.test(name)) throw new Error(`asset name must not be a device name: ${name}`);
   if (/[. ]$/.test(name)) throw new Error("asset name must not end in a dot or a space");
   if (isAbsolute(name)) throw new Error("asset name must not be an absolute path");
-  return join2(dir, name);
+  return join3(dir, name);
 }
 function numbered(name, n) {
   if (n === 1) return name;
@@ -36064,12 +36227,12 @@ async function htmlToMarkdownFile(a, engine = render, fs = realFs) {
   const text = new TextDecoder().decode(res.bytes);
   mkdirSync2(dir, { recursive: true });
   const created = [];
-  const tmp = join2(dir, `.${basename2(a.output_path)}.${randomUUID2()}.tmp`);
+  const tmp = join3(dir, `.${basename2(a.output_path)}.${randomUUID2()}.tmp`);
   const renames = /* @__PURE__ */ new Map();
   const taken = /* @__PURE__ */ new Set();
   const plan = assets.map((asset) => {
     let n = 1;
-    while (taken.has(numbered(asset.name, n)) || existsSync(join2(dir, numbered(asset.name, n)))) n++;
+    while (taken.has(numbered(asset.name, n)) || existsSync(join3(dir, numbered(asset.name, n)))) n++;
     taken.add(numbered(asset.name, n));
     return n;
   });
@@ -36087,7 +36250,7 @@ async function htmlToMarkdownFile(a, engine = render, fs = realFs) {
       let n = plan[i];
       for (; ; ) {
         const name = numbered(asset.name, n);
-        const target = join2(dir, name);
+        const target = join3(dir, name);
         try {
           fs.writeFile(target, asset.bytes, { flag: "wx" });
         } catch (e) {

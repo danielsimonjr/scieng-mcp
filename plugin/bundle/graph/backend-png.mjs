@@ -1,19 +1,25 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  readCappedScale,
   readScale,
   render,
   renderPng,
+  renderSvgStageToPng,
   svgDocumentToPng
-} from "../chunk-XDZDEKNH.mjs";
-import "../chunk-4CHML7X2.mjs";
-import "../chunk-NP4BMKGN.mjs";
-import "../chunk-C4DREIKQ.mjs";
-import "../chunk-SUGXCK3Q.mjs";
-import "../chunk-WYJQ7P44.mjs";
+} from "../chunk-R2WEC4S4.mjs";
+import "../chunk-FPAFDKFY.mjs";
+import "../chunk-AX43IZZD.mjs";
+import "../chunk-KPDW6C6B.mjs";
+import "../chunk-24YWW4HU.mjs";
+import "../chunk-GV4YAMIC.mjs";
+import "../chunk-5GOVO7M7.mjs";
+import "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 export {
+  readCappedScale,
   readScale,
   render,
   renderPng,
+  renderSvgStageToPng,
   svgDocumentToPng
 };

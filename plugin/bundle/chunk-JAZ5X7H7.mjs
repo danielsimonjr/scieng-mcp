@@ -1,7 +1,13 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  FORBIDDEN_CHAR_WARNING,
+  escapeXml,
+  holdsForbiddenChar,
+  sanitizeSvg
+} from "./chunk-5GOVO7M7.mjs";
+import {
   RenderError
-} from "./chunk-WYJQ7P44.mjs";
+} from "./chunk-JNR7TRZQ.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/plot/reader.js
 var SHAPES_SPEC = "shapes";
@@ -346,9 +352,6 @@ function num(value, fallback) {
 function str(value, fallback) {
   return typeof value === "string" ? value : fallback;
 }
-function esc(text2) {
-  return text2.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-}
 function fmt(value, decimals) {
   const text2 = value.toFixed(decimals);
   return /^-0(\.0*)?$/.test(text2) ? text2.slice(1) : text2;
@@ -375,10 +378,10 @@ function frac(scale, value) {
   return scale.reversed ? 1 - t : t;
 }
 function text(x, y, content, style, anchor, extra = "") {
-  return `<text x="${fmt(x, 2)}" y="${fmt(y, 2)}" text-anchor="${anchor}" font-family="sans-serif" font-size="${style.size}" fill="${esc(style.color)}"${extra}>${esc(content)}</text>`;
+  return `<text x="${fmt(x, 2)}" y="${fmt(y, 2)}" text-anchor="${anchor}" font-family="sans-serif" font-size="${style.size}" fill="${escapeXml(style.color)}"${extra}>${escapeXml(content)}</text>`;
 }
 function line(x1, y1, x2, y2, stroke, width, extra = "") {
-  return `<line x1="${fmt(x1, 2)}" y1="${fmt(y1, 2)}" x2="${fmt(x2, 2)}" y2="${fmt(y2, 2)}" stroke="${esc(stroke)}" stroke-width="${width}"${extra}/>`;
+  return `<line x1="${fmt(x1, 2)}" y1="${fmt(y1, 2)}" x2="${fmt(x2, 2)}" y2="${fmt(y2, 2)}" stroke="${escapeXml(stroke)}" stroke-width="${width}"${extra}/>`;
 }
 function numbers(value, path) {
   if (value === void 0)
@@ -486,9 +489,9 @@ function labelSvg(x, y, label, position, radius, style) {
   return text(x + dx, y + dy, label, style, horizontal);
 }
 function markerSvg(symbol, x, y, r, color) {
-  const fill = esc(color);
-  const d = (points) => `<path d="${points}" data-marker="${symbol}" fill="${fill}"/>`;
-  const stroked = (points) => `<path d="${points}" data-marker="${symbol}" fill="none" stroke="${fill}" stroke-width="2"/>`;
+  const fill = escapeXml(color);
+  const d = (points) => `<path d="${points}" data-marker="${escapeXml(symbol)}" fill="${fill}"/>`;
+  const stroked = (points) => `<path d="${points}" data-marker="${escapeXml(symbol)}" fill="none" stroke="${fill}" stroke-width="2"/>`;
   const p = (dx, dy) => `${fmt(x + dx, 2)} ${fmt(y + dy, 2)}`;
   switch (symbol) {
     case "square":
@@ -520,9 +523,10 @@ function traceSvg(trace, ctx) {
   const labelParts = [];
   if (modes.includes("lines") && points.length > 0) {
     const d = points.map((p, j) => `${j === 0 ? "M" : "L"}${fmt(p[0], 2)} ${fmt(p[1], 2)}`).join(" ");
-    const dash = DASH[str(lineCfg.dash, "solid")] ?? "";
+    const dashName = str(lineCfg.dash, "solid");
+    const dash = Object.hasOwn(DASH, dashName) ? DASH[dashName] : "";
     const dashAttr = dash === "" ? "" : ` stroke-dasharray="${dash}"`;
-    parts.push(`<path d="${d}" fill="none" stroke="${esc(str(lineCfg.color, defaultColor(trace.index)))}" stroke-width="${num(lineCfg.width, 2)}"${dashAttr}/>`);
+    parts.push(`<path d="${d}" fill="none" stroke="${escapeXml(str(lineCfg.color, defaultColor(trace.index)))}" stroke-width="${num(lineCfg.width, 2)}"${dashAttr}/>`);
   }
   if (modes.includes("markers")) {
     const radius = num(markerCfg.size, 6) / 2;
@@ -570,7 +574,7 @@ function shapeSvg(shape, index, ctx) {
   const width = num(lineCfg.width, 2);
   if (shape.type === "rect") {
     const fill = str(shape.fillcolor, "none");
-    return `<rect x="${fmt(Math.min(x0, x1), 2)}" y="${fmt(Math.min(y0, y1), 2)}" width="${fmt(Math.abs(x1 - x0), 2)}" height="${fmt(Math.abs(y1 - y0), 2)}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${width}"/>`;
+    return `<rect x="${fmt(Math.min(x0, x1), 2)}" y="${fmt(Math.min(y0, y1), 2)}" width="${fmt(Math.abs(x1 - x0), 2)}" height="${fmt(Math.abs(y1 - y0), 2)}" fill="${escapeXml(fill)}" stroke="${escapeXml(stroke)}" stroke-width="${width}"/>`;
   }
   return line(x0, y0, x1, y1, stroke, width);
 }
@@ -661,6 +665,8 @@ function rootOf(id, axisCfg, depth = 0) {
 }
 function plotToSvg(source, options) {
   const { figure, warnings } = readPlotFigure(source, options);
+  if (holdsForbiddenChar(figure))
+    warnings.push(FORBIDDEN_CHAR_WARNING);
   const layout = figure.layout;
   const data = figure.data;
   const width = num(layout.width, 700);
@@ -736,7 +742,7 @@ function plotToSvg(source, options) {
   }
   const ctx = { scales, ticks, plot, style, panels, axisCfg };
   const defs = panels.map((p) => `<clipPath id="clip${p.index}"><rect x="${fmt(p.x0, 2)}" y="${fmt(p.y0, 2)}" width="${fmt(p.x1 - p.x0, 2)}" height="${fmt(p.y1 - p.y0, 2)}"/></clipPath>`).join("");
-  const frames = panels.map((p) => `<rect x="${fmt(p.x0, 2)}" y="${fmt(p.y0, 2)}" width="${fmt(p.x1 - p.x0, 2)}" height="${fmt(p.y1 - p.y0, 2)}" fill="${esc(plotBg)}"/>` + axesSvg(p, ctx)).join("");
+  const frames = panels.map((p) => `<rect x="${fmt(p.x0, 2)}" y="${fmt(p.y0, 2)}" width="${fmt(p.x1 - p.x0, 2)}" height="${fmt(p.y1 - p.y0, 2)}" fill="${escapeXml(plotBg)}"/>` + axesSvg(p, ctx)).join("");
   const shapes = Array.isArray(layout.shapes) ? layout.shapes.map((shape, index) => shapeSvg(shape, index, ctx)).join("") : "";
   const body = frames + shapes + traces.map((t) => traceSvg(t, ctx)).join("");
   const title = titleText === "" ? "" : text(width / 2, FRAME.top + style.size * 1.2, titleText, { ...style, size: style.size * 1.2 }, "middle");
@@ -760,13 +766,14 @@ function plotToSvg(source, options) {
   const svg = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `<defs>${defs}</defs>`,
-    `<rect x="0" y="0" width="${width}" height="${height}" fill="${esc(paper)}"/>`,
+    `<rect x="0" y="0" width="${width}" height="${height}" fill="${escapeXml(paper)}"/>`,
     body,
     title,
     legend,
     "</svg>"
   ].join("\n");
-  return { svg, warnings };
+  const clean = sanitizeSvg(svg);
+  return { svg: clean.svg, warnings: [...warnings, ...clean.warnings.filter((w) => !warnings.includes(w))], width, height };
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/plot/backend-svg.js

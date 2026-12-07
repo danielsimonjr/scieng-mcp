@@ -69,8 +69,9 @@ for (const [from, to] of [["occt-import-js.wasm", "occt-import-js.wasm"], ["lice
 }
 
 // The CAD solid operations read manifold.wasm from the folder of the bundled module too. The Apache-2.0 licence of
-// manifold-3d goes beside it.
-const manifoldDist = dirname(createRequire(join(engineRoot, "package.json")).resolve("manifold-3d"));
+// manifold-3d goes beside it. The package exports only an import condition for its main entry, so a require-style
+// resolve of the bare name fails. The wasm file is an exported subpath, and the licence file is its neighbour.
+const manifoldDist = dirname(createRequire(join(engineRoot, "package.json")).resolve("manifold-3d/manifold.wasm"));
 for (const [from, to] of [["manifold.wasm", "manifold.wasm"], ["LICENSE", "manifold-3d.LICENSE.txt"]]) {
   cpSync(join(manifoldDist, from), join(OUT, to));
 }

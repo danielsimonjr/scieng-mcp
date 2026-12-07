@@ -1,22 +1,30 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
   escapeXml
-} from "../chunk-L76FZCQ3.mjs";
+} from "../chunk-OFTD4FQZ.mjs";
 import {
+  assertFinite,
   drawCadViews,
   readCadRequest
-} from "../chunk-JV7ODNEK.mjs";
+} from "../chunk-RFIRDTH4.mjs";
+import "../chunk-CW455UDL.mjs";
+import {
+  TITLE_MAX
+} from "../chunk-YEIPCACA.mjs";
 import {
   drawSvgToPdf
-} from "../chunk-OSBRHWEZ.mjs";
-import "../chunk-OCWU55SS.mjs";
-import "../chunk-UDEV2G2S.mjs";
-import "../chunk-2WUEJW2H.mjs";
-import "../chunk-UPVXRGH6.mjs";
-import "../chunk-SUGXCK3Q.mjs";
+} from "../chunk-Y4M5CWZ4.mjs";
+import "../chunk-Z3AOFCQQ.mjs";
+import "../chunk-WKEI7PO3.mjs";
+import "../chunk-SR2U54JD.mjs";
+import "../chunk-6EFT5NS7.mjs";
+import "../chunk-AR67YSHY.mjs";
+import "../chunk-KPDW6C6B.mjs";
+import "../chunk-24YWW4HU.mjs";
+import "../chunk-GV4YAMIC.mjs";
 import {
   RenderError
-} from "../chunk-WYJQ7P44.mjs";
+} from "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/drawing.js
@@ -61,6 +69,10 @@ function layoutViews(views) {
 var BYTES_PER_POINT = 32;
 var BYTES_PER_CONTOUR = 64;
 var FIXED_BYTES = 4096;
+var BYTES_PER_HOLE = 400;
+var EDGE_GROUP_BYTES = 6 * 96;
+var HIDDEN_DASH = "1.5 0.75";
+var HIDDEN_STROKE = 0.25;
 function drawingByteLength(views) {
   let points = 0;
   let contours = 0;
@@ -70,7 +82,12 @@ function drawingByteLength(views) {
       points += contour.length;
     }
   }
-  return points * BYTES_PER_POINT + contours * BYTES_PER_CONTOUR + FIXED_BYTES;
+  for (const view of [views.edges.top, views.edges.front, views.edges.right]) {
+    const segments = view.visible.length + view.hidden.length;
+    contours += segments;
+    points += 2 * segments;
+  }
+  return points * BYTES_PER_POINT + contours * BYTES_PER_CONTOUR + FIXED_BYTES + EDGE_GROUP_BYTES + views.holes.length * BYTES_PER_HOLE;
 }
 var coordinate = (value) => value.toFixed(3);
 var dimensionText = (value) => String(Number(value.toFixed(2)));
@@ -87,6 +104,17 @@ function viewGroup(id, contours, map) {
 ${paths.join("\n")}
 </g>`;
 }
+function edgeGroup(id, segments, map, hidden) {
+  const paths = segments.map((s) => {
+    const [x1, y1] = map(s[0]);
+    const [x2, y2] = map(s[1]);
+    return `  <path d="M ${coordinate(x1)} ${coordinate(y1)} L ${coordinate(x2)} ${coordinate(y2)}"/>`;
+  });
+  const style = hidden ? ` stroke-dasharray="${HIDDEN_DASH}" stroke-width="${HIDDEN_STROKE}"` : "";
+  return `<g id="${id}"${style}>
+${paths.join("\n")}
+</g>`;
+}
 function dimensionGroup(id, from, to, text, label) {
   const [x1, y1] = from;
   const [x2, y2] = to;
@@ -95,6 +123,38 @@ function dimensionGroup(id, from, to, text, label) {
   return `<g id="${id}">
   ${line}
   ${number}
+</g>`;
+}
+var LEADER = 6;
+function holeText(hole, count) {
+  const size = `\xD8${dimensionText(hole.diameter)}`;
+  const text = hole.through ? `${size} THRU` : `${size} x ${dimensionText(hole.depth)}`;
+  return count > 1 ? `${count}X ${text}` : text;
+}
+function holeCallouts(holes, maps, scale) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const hole of holes) {
+    const key = `${hole.axis}|${hole.diameter}|${hole.through}|${hole.through ? 0 : hole.depth}`;
+    const group = groups.get(key);
+    if (group)
+      group.count++;
+    else
+      groups.set(key, { hole, count: 1 });
+  }
+  if (groups.size === 0)
+    return "";
+  const entries = [...groups.values()].map(({ hole, count }) => {
+    const [x, y] = maps[hole.axis](hole.centre);
+    const reach = hole.diameter / 2 * scale * Math.SQRT1_2;
+    const [x1, y1] = [x + reach, y - reach];
+    const [x2, y2] = [x1 + LEADER, y1 - LEADER];
+    const line = `<path d="M ${coordinate(x1)} ${coordinate(y1)} L ${coordinate(x2)} ${coordinate(y2)}"/>`;
+    const label = `<text x="${coordinate(x2 + 1)}" y="${coordinate(y2)}" font-size="${TEXT_SIZE}" font-family="sans-serif" fill="#000" stroke="none">${escapeXml(holeText(hole, count))}</text>`;
+    return `  ${line}
+  ${label}`;
+  });
+  return `<g id="hole-callouts">
+${entries.join("\n")}
 </g>`;
 }
 function scaleText(scale) {
@@ -126,7 +186,21 @@ function titleBlock(title, scale) {
 ${texts.join("\n")}
 </g>`;
 }
+function assertViewsFinite(views) {
+  assertFinite("pdf", "the bounding box minimum", views.min);
+  assertFinite("pdf", "the bounding box maximum", views.max);
+  for (const [view, contours] of [["top", views.top], ["front", views.front], ["right", views.right]]) {
+    contours.forEach((contour, c) => contour.forEach((point, p) => assertFinite("pdf", `${view} contour ${c} point ${p}`, point)));
+  }
+  for (const [view, edges] of [["top", views.edges.top], ["front", views.edges.front], ["right", views.edges.right]]) {
+    for (const [kind, segments] of [["visible", edges.visible], ["hidden", edges.hidden]]) {
+      segments.forEach((segment, s) => segment.forEach((point, p) => assertFinite("pdf", `${view} ${kind} edge ${s} point ${p}`, point)));
+    }
+  }
+  views.holes.forEach((hole, h) => assertFinite("pdf", `hole ${h}`, [...hole.centre, hole.diameter, hole.depth]));
+}
 function writeCadDrawingSvg(views, options) {
+  assertViewsFinite(views);
   const layout = layoutViews(views);
   const { scale, frontLeft, frontBottom, rightLeft, topBottom, min, size } = layout;
   const [width, depth, height] = size;
@@ -144,11 +218,19 @@ function writeCadDrawingSvg(views, options) {
     viewGroup("view-top", views.top, top),
     viewGroup("view-front", views.front, front),
     viewGroup("view-right", views.right, right),
+    edgeGroup("view-top-edges", views.edges.top.visible, top, false),
+    edgeGroup("view-top-hidden", views.edges.top.hidden, top, true),
+    edgeGroup("view-front-edges", views.edges.front.visible, front, false),
+    edgeGroup("view-front-hidden", views.edges.front.hidden, front, true),
+    edgeGroup("view-right-edges", views.edges.right.visible, right, false),
+    edgeGroup("view-right-hidden", views.edges.right.hidden, right, true),
     dimWidth,
     dimDepth,
     dimHeight,
-    titleBlock(options.title, scale)
-  ].join("\n");
+    titleBlock(options.title, scale),
+    // The hole of axis 0 shows in the right view, of axis 1 in the front view and of axis 2 in the top view.
+    holeCallouts(views.holes, [right, front, top], scale)
+  ].filter((part) => part !== "").join("\n");
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${SHEET.width}mm" height="${SHEET.height}mm" viewBox="0 0 ${SHEET.width} ${SHEET.height}">`,
     `<g fill="none" stroke="#000" stroke-width="${STROKE}">`,
@@ -160,7 +242,6 @@ function writeCadDrawingSvg(views, options) {
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/backend-pdf.js
-var TITLE_MAX = 80;
 function readTitle(options, fallback) {
   for (const key of Object.keys(options)) {
     if (key !== "title")
@@ -177,7 +258,7 @@ function readTitle(options, fallback) {
 async function cadDrawingSvg(request) {
   const document = readCadRequest(request);
   const title = readTitle(request.options, document.model.name ?? "model");
-  const views = await drawCadViews(document, request.settings.maxCadFacets);
+  const views = await drawCadViews(document, request.settings.maxCadFacets, request.settings.maxDrawingFacets);
   if (views.top.length === 0)
     throw new RenderError("E_INPUT", "the drawing holds no contour");
   const needed = drawingByteLength(views);
