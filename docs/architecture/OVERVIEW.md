@@ -10,13 +10,13 @@ The server runs on Node.js 24 or later. Its runtime entry is the committed bundl
 
 ## Key metrics
 
-The census is the list of code files in [FILE_INVENTORY.md](FILE_INVENTORY.md). The census lists 33 files and no file of `plugin/bundle/`.
+The census is the list of code files in [FILE_INVENTORY.md](FILE_INVENTORY.md). The census lists 35 files and no file of `plugin/bundle/`.
 
 | Metric | Value | Scope | Source |
 |---|---|---|---|
-| `totalSourceFiles` | 33 | The census. | `dependency-graph.json` |
-| `totalLinesOfCode` | 5137 | The census. | `dependency-graph.json` |
-| `totalExports` | 96 | The census. See `dependency-graph.json` for the count per file. | `dependency-graph.json` |
+| `totalSourceFiles` | 35 | The census. | `dependency-graph.json` |
+| `totalLinesOfCode` | 5594 | The census. | `dependency-graph.json` |
+| `totalExports` | 113 | The census. See `dependency-graph.json` for the count per file. | `dependency-graph.json` |
 | `runtimeCircularDeps` | 0 | Runtime import cycles in the census. | `dependency-graph.json` |
 | `typeOnlyCircularDeps` | 0 | Type-only import cycles in the census. | `dependency-graph.json` |
 | Tools | 6 | The `TOOLS` array in `src/tools.ts`. | Direct search. Not a `repo-tools` metric. |
@@ -46,7 +46,7 @@ scieng-mcp/
 └── package-lock.json       npm lockfile. Dependabot reads it.
 ```
 
-The line counts of the five code folders (`src/`, `test/`, `scripts/`, `smoke/` and the two code files under `plugin/skills/scieng/`) add up to 5137. This total equals `totalLinesOfCode`. Source: the Lines column of [FILE_INVENTORY.md](FILE_INVENTORY.md).
+The line counts of the five code folders (`src/`, `test/`, `scripts/`, `smoke/` and the two code files under `plugin/skills/scieng/`) add up to 5594. This total equals `totalLinesOfCode`. Source: the Lines column of [FILE_INVENTORY.md](FILE_INVENTORY.md).
 
 ## Tools
 
@@ -58,7 +58,7 @@ The line counts of the five code folders (`src/`, `test/`, `scripts/`, `smoke/` 
 | `render_latex` | One SVG, PNG or PDF file | The sciengjs engine, on this machine | Renders LaTeX math and the math blocks of a document. |
 | `render_html` | One HTML file | None at render time. The browser loads the pinned files when the page opens. | Builds one page from typed blocks. |
 | `ooxml_replace` | The `word/document.xml` file, in place | None | Replaces text in runs and keeps the run formatting. |
-| `capabilities` | Nothing | None | Lists the render pairs of the engine and their readiness. |
+| `capabilities` | Nothing | None | Lists the render pairs of the engine, their readiness and the tool that reaches each route. |
 
 ## Commands
 
@@ -85,7 +85,7 @@ Each command runs one package script. `typecheck` runs `tsc --noEmit`. `test` ru
 
 ## How the code gets loaded
 
-- **Static imports.** `src/index.ts` imports `src/tools.ts`. `src/tools.ts` imports the renderers, `src/render-lib.ts`, `src/engine-config.ts` and `src/ooxml-edit.ts`. The census graph shows each edge.
+- **Static imports.** `src/index.ts` imports `src/tools.ts`. `src/tools.ts` imports the renderers, `src/render-lib.ts`, `src/engine-config.ts`, `src/engine-options.ts` and `src/ooxml-edit.ts`. The census graph shows each edge.
 - **Name-keyed dispatch.** `makeHandlers()` returns one handler for each tool name. `dispatchTool()` looks up the name with `Object.hasOwn`. The server answers the protocol methods `tools/list` and `tools/call`.
 - **Build-time constants.** The build replaces `__PKG_VERSION__` and `__SCIENG_BUNDLED__`. An unbundled run finds neither constant.
 - **Loads by URL inside the engine.** The engine loads its worker module and two backend modules by URL. The build writes `entry.mjs`, `graph/backend-svg.mjs` and `graph/backend-png.mjs` at the paths that the engine computes. No import statement in `src/` reaches these files.

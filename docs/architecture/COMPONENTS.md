@@ -7,15 +7,16 @@ This document describes the modules of `src/`. For each module, it gives the job
 | Module | Job | Exports | Imports from `src/` | Test file |
 |---|---|---|---|---|
 | `src/index.ts` | Starts the server on standard input and standard output. | 0 | `src/tools.ts` | None. The bundle gate starts the bundle. |
-| `src/tools.ts` | Defines the seven tools. Checks the arguments and dispatches each call. | 5 | Every renderer, `src/render-lib.ts`, `src/engine-config.ts` | `test/tools.test.ts` |
+| `src/tools.ts` | Defines the eight tools. Checks the arguments and dispatches each call. | 5 | Every renderer, `src/engine-options.ts`, `src/render-lib.ts`, `src/engine-config.ts` | `test/tools.test.ts` |
 | `src/render-lib.ts` | Shared helpers. HTTP with retries, bounded reads, output writes, output paths and a concurrency limit. | 7 | None | `test/render-lib.test.ts` |
-| `src/render-mermaid.ts` | Renders Mermaid source to SVG, PNG or PDF through the sciengjs engine. | 3 | `@danielsimonjr/sciengjs`, `src/render-lib.ts`, `src/engine-config.ts` | `test/render-mermaid.test.ts` |
+| `src/render-mermaid.ts` | Renders Mermaid source to SVG, PNG or PDF through the sciengjs engine. | 3 | `@danielsimonjr/sciengjs`, `src/render-any.ts` | `test/render-mermaid.test.ts` |
 | `src/render-any.ts` | Renders any engine input type and output format. | 2 | `@danielsimonjr/sciengjs`, `src/render-lib.ts`, `src/engine-config.ts` | `test/render-any.test.ts` |
 | `src/render-latex.ts` | Renders LaTeX source to SVG, PNG or PDF through the sciengjs engine. | 5 | `src/render-lib.ts` | `test/render-latex.test.ts` |
-| `src/render-dot.ts` | Renders DOT source to SVG or PNG on the local machine. | 1 | `src/render-lib.ts`, `src/engine-config.ts` | `test/render-dot.test.ts` |
+| `src/render-dot.ts` | Renders DOT source to SVG or PNG on the local machine. | 1 | `@danielsimonjr/sciengjs`, `src/render-any.ts` | `test/render-dot.test.ts` |
 | `src/render-html.ts` | Builds one HTML page from typed blocks. | 3 | None | `test/render-html.test.ts` |
 | `src/ooxml-edit.ts` | Replaces text in runs of an unpacked `word/document.xml`. | 4 | None | `test/ooxml-edit.test.ts` |
-| `src/engine-config.ts` | Sets the assets folder of the engine for a bundled run. | 2 | None | `test/engine-config.test.ts` |
+| `src/engine-config.ts` | Sets the assets folder of the engine for a bundled run, and reads the engine version. | 3 | None | `test/engine-config.test.ts` |
+| `src/engine-options.ts` | Builds the option schemas of the tools and the route map from the option table of the engine. | 16 | `@danielsimonjr/sciengjs`, `zod`, `src/render-mermaid.ts`, `src/render-latex.ts` | `test/engine-surface.test.ts` |
 
 The modules export 30 declarations in total. `src/index.ts` exports nothing.
 
@@ -129,15 +130,15 @@ Job: draws Mermaid source to SVG, PNG or PDF on this machine, through the scieng
 ```ts
 export const MERMAID_FORMATS: readonly ["svg", "png", "pdf"];
 export type MermaidFormat = (typeof MERMAID_FORMATS)[number];
-export async function renderMermaidSource(source: string, output: string, format: MermaidFormat): Promise<{ bytes: number; warnings: string[] }>;
+export async function renderMermaidSource(source: string, output: string, format: MermaidFormat, options?: RenderOptions): Promise<{ bytes: number; warnings: string[] }>;
 ```
 
 Behaviour:
 
-- `renderMermaidSource` calls the engine `render` with the Mermaid type, the format and the source. It writes the bytes with `writeOutput`, and returns the byte count and the engine warnings.
-- Engine errors pass through unchanged. A diagram type that needs the browser stage rejects with `E_STAGE_MISSING` when `SCIENG_BROWSER` has no value.
+- `renderMermaidSource` calls `renderAny` with the Mermaid type, the format, the source and the engine options (`lenient`, `scale`). `renderAny` calls the engine `render` and writes the bytes. `renderMermaidSource` returns the byte count and the engine warnings.
+- Engine errors pass through unchanged. A diagram type that needs the browser stage rejects with `E_STAGE_MISSING` when `SCIENG_BROWSER` has no value. An option that the format does not list rejects with `E_INPUT`.
 
-Imports: `@danielsimonjr/sciengjs`, `src/render-lib.ts`, `src/engine-config.ts`.
+Imports: the type `RenderOptions` from `@danielsimonjr/sciengjs`, `src/render-any.ts`.
 
 ## src/render-any.ts
 
@@ -205,17 +206,18 @@ export async function renderDotSource(
   source: string,
   output: string,
   format: "svg" | "png",
+  options?: RenderOptions,
 ): Promise<{ bytes: number; warnings: string[] }>;
 ```
 
 Behaviour:
 
-- The function calls `render({ type: "dot", format, source }, engineConfig())` from `@danielsimonjr/sciengjs`.
-- The function writes the output bytes with `writeOutput`.
+- The function calls `renderAny` with the DOT type, the format, the source and the engine options (`scale` of png).
+- `renderAny` calls the engine `render` and writes the output bytes.
 - The function returns the byte count and the warnings of the engine.
 - The function does not catch an engine error. The error reaches the caller unchanged.
 
-Imports: `@danielsimonjr/sciengjs`, `src/render-lib.ts`, `src/engine-config.ts`.
+Imports: the type `RenderOptions` from `@danielsimonjr/sciengjs`, `src/render-any.ts`.
 
 ## src/render-html.ts
 
@@ -313,18 +315,47 @@ Job: sets the assets folder of the engine for a bundled run.
 export function bundledEngineConfig(moduleUrl: string): Partial<SciengConfig>;
 
 export function engineConfig(): Partial<SciengConfig>;
+
+export function engineVersion(): string;
 ```
 
 Behaviour:
 
 - `bundledEngineConfig` returns `{ assetsUrl }`. The value is the URL of the `assets/` folder beside the module at `moduleUrl`.
 - `engineConfig` returns the bundled configuration when the build constant `__SCIENG_BUNDLED__` is `true`. Otherwise `engineConfig` returns an empty object. The engine then uses its own assets folder.
+- `engineVersion` returns the build constant `__ENGINE_VERSION__` when it is set. Otherwise `engineVersion` reads the `package.json` of the engine package.
 
-Imports: the type `SciengConfig` from `@danielsimonjr/sciengjs`.
+Imports: `node:module`, and the type `SciengConfig` from `@danielsimonjr/sciengjs`.
+
+## src/engine-options.ts
+
+Job: builds what the tools expose from the engine. The option table (`OPTION_TABLE`) gives the option schemas. The routes of `capabilities` give the route map. The module copies no option name and no range.
+
+```ts
+export const TOOL_OPTIONS: Readonly<Record<string, ToolOptions>>;
+export const NON_OPTION_ARGS: readonly string[];
+export const RENDER_OPTIONS_SCHEMA: JsonSchema;
+export const RENDER_OPTIONS: z.ZodObject;
+export function parseRenderOptions(value: unknown): z.infer<typeof RENDER_OPTIONS>;
+export function toolOptionProperties(tool: string, notes?: Record<string, string>): Record<string, JsonSchema>;
+export function toolOptionValidators(tool: string): Record<string, z.ZodType>;
+export function engineOptionsOf(tool: string, args: Record<string, unknown>): Record<string, unknown> | undefined;
+export function routeAccess(cap, route): RouteAccess | undefined;
+export function withRouteAccess(caps: Capability[]): Capability[];
+```
+
+Behaviour:
+
+- `RENDER_OPTIONS_SCHEMA` lists each option of the table once, with the pairs that take it. When two pairs list one option with different ranges, the schema takes the looser range. The schema is closed. The engine checks the exact range of the pair.
+- `TOOL_OPTIONS` maps the arguments of a dedicated tool (`render_mermaid`, `render_dot`, `render_latex`, `html_to_markdown`) to the names of the engine options. `toolOptionProperties` builds the schema of those arguments from the table.
+- `routeAccess` names the tool, and the argument when the route starts with an engine option, that reaches one route. The tool that renders its pair reaches a route with no option. The result is undefined when no tool exposes the route.
+- `withRouteAccess` adds `via` to each route of the capabilities.
+
+Imports: `@danielsimonjr/sciengjs`, `zod`, `src/render-mermaid.ts`, `src/render-latex.ts`.
 
 ## Build constants
 
-The build sets two constants. `scripts/bundle.mjs` defines them. `src/index.ts` reads `__PKG_VERSION__`. `src/engine-config.ts` reads `__SCIENG_BUNDLED__`. Each module checks the constant with `typeof` before it uses the value, so an unbundled run runs without the build.
+The build sets three constants. `scripts/bundle.mjs` defines them. `src/index.ts` reads `__PKG_VERSION__`. `src/engine-config.ts` reads `__SCIENG_BUNDLED__` and `__ENGINE_VERSION__`. Each module checks the constant with `typeof` before it uses the value, so an unbundled run runs without the build.
 
 ## Verification
 

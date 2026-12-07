@@ -28,16 +28,17 @@ Four tools render diagram or formula source. Three of them draw on the local mac
 
 ## Component architecture
 
-The modules of `src/` form four layers. The table gives the imports of each layer. No test enforces this layering.
+The modules of `src/` form five layers. The table gives the imports of each layer. No test enforces this layering.
 
 | Layer | Modules | Imports from `src/` |
 |---|---|---|
 | Transport | `src/index.ts` | `src/tools.ts` |
-| Dispatch | `src/tools.ts` | Every renderer, `src/render-lib.ts` and `src/engine-config.ts` |
-| Renderers and builders | `src/render-mermaid.ts`, `src/render-latex.ts`, `src/render-dot.ts`, `src/render-html.ts`, `src/ooxml-edit.ts` | `src/render-lib.ts` and `src/engine-config.ts`, where each module needs them. `src/render-html.ts` and `src/ooxml-edit.ts` import nothing from `src/`. |
+| Dispatch | `src/tools.ts` | Every renderer, `src/engine-options.ts`, `src/render-lib.ts` and `src/engine-config.ts` |
+| Option map | `src/engine-options.ts` | `src/render-mermaid.ts` and `src/render-latex.ts`, for their format lists |
+| Renderers and builders | `src/render-mermaid.ts`, `src/render-latex.ts`, `src/render-dot.ts`, `src/render-html.ts`, `src/ooxml-edit.ts` | `src/render-lib.ts` and `src/engine-config.ts`, where each module needs them. `src/render-html.ts` and `src/ooxml-edit.ts` import nothing from `src/`. `src/render-mermaid.ts` and `src/render-dot.ts` import `src/render-any.ts`. |
 | Utilities | `src/render-lib.ts`, `src/engine-config.ts` | None |
 
-Every import points down the table. The census finds no import cycle among the 33 files. The tests and the smoke script import the modules directly. The tests and the smoke script stand outside the layers.
+Every import points down the table. The census finds no import cycle among the 35 files. The tests and the smoke script import the modules directly. The tests and the smoke script stand outside the layers.
 
 ## Key design decisions
 
