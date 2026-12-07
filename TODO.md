@@ -1,5 +1,7 @@
 # TODO
 
+- [ ] SciengJS#151: expose the typed engine options and the routes of `Capability.routes` (sciengjs 1.1.0). Tool schemas read `OPTION_TABLE`. Each route maps to a tool. A guard test fails when the engine adds an option or a route that no tool exposes.
+
 - Consider a `render_wavedrom` SVG tool (currently `wavedrom` is only
   supported as a `render_html` block type, not a standalone renderer).
 - Align `RENDERERS.md`/`SCIENG.md` hand-authoring templates with the
