@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
 ### Added
 
 - The `render` tool describes its `options` argument from the option table of sciengjs 1.1.0. The schema lists each option with its kind, its range and the pairs that take it. The tool refuses a name that the table does not list. Before, `options` took any key.
