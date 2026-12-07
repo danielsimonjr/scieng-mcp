@@ -4,7 +4,7 @@ import {
   assertFinite,
   materialName,
   triangleGroups
-} from "./chunk-RFIRDTH4.mjs";
+} from "./chunk-HH24FQLZ.mjs";
 import {
   RenderError
 } from "./chunk-JNR7TRZQ.mjs";

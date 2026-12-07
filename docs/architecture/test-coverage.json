@@ -1,17 +1,17 @@
 {
   "metadata": {
-    "totalSourceFiles": 13,
-    "totalTestFiles": 16,
-    "testedCount": 10,
+    "totalSourceFiles": 14,
+    "totalTestFiles": 17,
+    "testedCount": 11,
     "untestedCount": 3,
-    "coveragePercent": "76.9",
+    "coveragePercent": "78.6",
     "effectiveCoverage": {
       "policyLoaded": false,
-      "activeFiles": 13,
-      "testedActive": 10,
+      "activeFiles": 14,
+      "testedActive": 11,
       "activeUntested": 3,
       "excludedTotal": 0,
-      "percent": "76.9",
+      "percent": "78.6",
       "breakdown": {
         "active_untested": 3
       }
@@ -24,6 +24,7 @@
   ],
   "testedFiles": [
     "src/engine-config.ts",
+    "src/engine-options.ts",
     "src/ooxml-edit.ts",
     "src/render-any.ts",
     "src/render-dot.ts",
@@ -38,7 +39,11 @@
     "plugin/skills/scieng/engineering-patterns.ts": [],
     "smoke/render.smoke.ts": [],
     "src/engine-config.ts": [
-      "test/engine-config.test.ts"
+      "test/engine-config.test.ts",
+      "test/engine-surface.test.ts"
+    ],
+    "src/engine-options.ts": [
+      "test/engine-surface.test.ts"
     ],
     "src/index.ts": [],
     "src/ooxml-edit.ts": [
@@ -66,6 +71,7 @@
       "test/render-mermaid.test.ts"
     ],
     "src/tools.ts": [
+      "test/engine-surface.test.ts",
       "test/html-to-markdown.test.ts",
       "test/plugin-content.test.ts",
       "test/render-html.test.ts",
@@ -77,6 +83,11 @@
     "test/docs-latex.test.ts": [],
     "test/engine-config.test.ts": [
       "src/engine-config.ts"
+    ],
+    "test/engine-surface.test.ts": [
+      "src/tools.ts",
+      "src/engine-config.ts",
+      "src/engine-options.ts"
     ],
     "test/html-to-markdown.test.ts": [
       "src/tools.ts",

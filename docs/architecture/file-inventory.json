@@ -1,24 +1,24 @@
 {
-  "totalFiles": 33,
+  "totalFiles": 35,
   "byDisposition": {
-    "reachable": 10,
+    "reachable": 11,
     "build-entry": 1,
     "test-only": 0,
     "orphan": 3,
-    "test": 16,
+    "test": 17,
     "tool": 3,
     "config": 0,
     "bench": 0,
     "example": 0
   },
   "byArea": {
-    "src": 14,
+    "src": 15,
     "tools": 3,
-    "tests": 16
+    "tests": 17
   },
   "byPackage": {
-    "(root)": 22,
-    "scieng-mcp": 11
+    "(root)": 23,
+    "scieng-mcp": 12
   },
   "files": [
     {
@@ -47,7 +47,7 @@
       "package": "(root)",
       "area": "tools",
       "disposition": "tool",
-      "loc": 82
+      "loc": 84
     },
     {
       "file": "scripts/smoke-handshake.mjs",
@@ -68,7 +68,14 @@
       "package": "scieng-mcp",
       "area": "src",
       "disposition": "reachable",
-      "loc": 23
+      "loc": 35
+    },
+    {
+      "file": "src/engine-options.ts",
+      "package": "scieng-mcp",
+      "area": "src",
+      "disposition": "reachable",
+      "loc": 260
     },
     {
       "file": "src/index.ts",
@@ -96,7 +103,7 @@
       "package": "scieng-mcp",
       "area": "src",
       "disposition": "reachable",
-      "loc": 16
+      "loc": 15
     },
     {
       "file": "src/render-html.ts",
@@ -110,7 +117,7 @@
       "package": "scieng-mcp",
       "area": "src",
       "disposition": "reachable",
-      "loc": 200
+      "loc": 201
     },
     {
       "file": "src/render-lib.ts",
@@ -138,14 +145,14 @@
       "package": "scieng-mcp",
       "area": "src",
       "disposition": "reachable",
-      "loc": 359
+      "loc": 361
     },
     {
       "file": "test/bundle-gate.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 294
+      "loc": 299
     },
     {
       "file": "test/docs-latex.test.ts",
@@ -160,6 +167,13 @@
       "area": "tests",
       "disposition": "test",
       "loc": 15
+    },
+    {
+      "file": "test/engine-surface.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 176
     },
     {
       "file": "test/html-to-markdown.test.ts",

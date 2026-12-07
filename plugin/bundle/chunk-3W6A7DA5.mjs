@@ -153,5 +153,6 @@ export {
   LINEAR_UNITS,
   SYSML_VIEWS,
   TITLE_MAX,
+  OPTION_TABLE,
   checkOptions
 };

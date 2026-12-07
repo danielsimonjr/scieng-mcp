@@ -5,8 +5,9 @@ import {
   texCoreFiles
 } from "./chunk-KZXYK7LB.mjs";
 import {
+  OPTION_TABLE,
   checkOptions
-} from "./chunk-YEIPCACA.mjs";
+} from "./chunk-3W6A7DA5.mjs";
 import {
   BROWSER_HEADERS,
   NATIVE_HEADERS
@@ -4116,7 +4117,7 @@ function handleIntersectionResults(result2, left, right) {
   const unrecKeys = /* @__PURE__ */ new Map();
   let unrecIssue;
   const keyIssues = /* @__PURE__ */ new Map();
-  const collect = (iss, side) => {
+  const collect2 = (iss, side) => {
     let keys;
     if (iss.code === "unrecognized_keys" && !iss.path?.length) {
       unrecIssue ?? (unrecIssue = iss);
@@ -4137,11 +4138,11 @@ function handleIntersectionResults(result2, left, right) {
     return true;
   };
   for (const iss of left.issues) {
-    if (!collect(iss, "l"))
+    if (!collect2(iss, "l"))
       result2.issues.push(iss);
   }
   for (const iss of right.issues) {
-    if (!collect(iss, "r"))
+    if (!collect2(iss, "r"))
       result2.issues.push(iss);
   }
   const bothKeys = [...unrecKeys].filter(([, f]) => f.l && f.r).map(([k]) => k);
@@ -35662,6 +35663,11 @@ function writeOutput(path, content) {
 }
 
 // src/engine-config.ts
+import { createRequire } from "node:module";
+function engineVersion() {
+  if (true) return "1.1.0";
+  return createRequire(import.meta.url)("@danielsimonjr/sciengjs/package.json").version;
+}
 function bundledEngineConfig(moduleUrl) {
   return { assetsUrl: new URL("./assets/", moduleUrl).href };
 }
@@ -35670,14 +35676,6 @@ function engineConfig() {
     return bundledEngineConfig(import.meta.url);
   }
   return {};
-}
-
-// src/render-mermaid.ts
-var MERMAID_FORMATS = ["svg", "png", "pdf"];
-async function renderMermaidSource(source, output2, format) {
-  const result2 = await render({ type: "mermaid", format, source }, engineConfig());
-  writeOutput(output2, result2.bytes);
-  return { bytes: result2.bytes.byteLength, warnings: result2.warnings };
 }
 
 // src/render-any.ts
@@ -35692,11 +35690,17 @@ async function renderAny(type, format, source, output2, options) {
   return { path: output2, bytes: result2.bytes.byteLength, mime: result2.mime, backend: result2.backend, warnings: result2.warnings };
 }
 
+// src/render-mermaid.ts
+var MERMAID_FORMATS = ["svg", "png", "pdf"];
+async function renderMermaidSource(source, output2, format, options) {
+  const { bytes, warnings } = await renderAny("mermaid", format, source, output2, options);
+  return { bytes, warnings };
+}
+
 // src/render-dot.ts
-async function renderDotSource(source, output2, format) {
-  const result2 = await render({ type: "dot", format, source }, engineConfig());
-  writeOutput(output2, result2.bytes);
-  return { bytes: result2.bytes.byteLength, warnings: result2.warnings };
+async function renderDotSource(source, output2, format, options) {
+  const { bytes, warnings } = await renderAny("dot", format, source, output2, options);
+  return { bytes, warnings };
 }
 
 // src/render-latex.ts
@@ -35820,6 +35824,162 @@ async function renderLatexSource(texSource, output2, opts = {}) {
   const out = svgs.length === 1 ? svgs[0] : combineSvgs(svgs);
   writeOutput(output2, out);
   return { svg: out, bytes: Buffer.byteLength(out, "utf-8"), failures };
+}
+
+// src/engine-options.ts
+var TOOL_OPTIONS = {
+  render_mermaid: { type: "mermaid", formats: MERMAID_FORMATS, options: { lenient: "lenient", scale: "scale" } },
+  render_dot: { type: "dot", formats: ["svg", "png"], options: { scale: "scale" } },
+  render_latex: { type: "math", formats: LATEX_FORMATS, options: { scale: "scale" }, aliases: { dpi: "scale" } },
+  html_to_markdown: { type: "html", formats: ["md"], options: { browser: "browser", download_images: "downloadImages" } }
+};
+var ROWS = Object.entries(OPTION_TABLE);
+function collect(name, keys) {
+  const specs = [];
+  const pairs = [];
+  for (const [pair, row] of ROWS) {
+    if (keys && !keys.includes(pair)) continue;
+    if (Object.hasOwn(row, name)) {
+      specs.push(row[name]);
+      pairs.push(pair);
+    }
+  }
+  return { specs, pairs };
+}
+var ofKind = (specs, kind) => specs.filter((s) => s.kind === kind);
+function looseBound(specs, side) {
+  const exclusiveKey = side === "min" ? "minExclusive" : "maxExclusive";
+  if (specs.some((s) => s[side] === void 0)) return { exclusive: false };
+  const values = specs.map((s) => s[side]);
+  const value = side === "min" ? Math.min(...values) : Math.max(...values);
+  return { value, exclusive: specs.filter((s) => s[side] === value).every((s) => s[exclusiveKey] === true) };
+}
+function mergeSpecs(name, specs) {
+  const first = specs[0];
+  if (!first) throw new Error(`the engine option table has no option ${name}`);
+  if (specs.some((s) => s.kind !== first.kind)) throw new Error(`the engine option ${name} has more than one kind`);
+  switch (first.kind) {
+    case "boolean":
+      return first;
+    case "enum": {
+      const values = [...new Set(ofKind(specs, "enum").flatMap((s) => s.values))];
+      return { kind: "enum", values, doc: first.doc };
+    }
+    case "string": {
+      const all = ofKind(specs, "string");
+      const lengths = (key) => all.some((s) => s[key] === void 0) ? void 0 : all.map((s) => s[key]);
+      const min = lengths("minLength");
+      const max = lengths("maxLength");
+      return { kind: "string", ...min ? { minLength: Math.min(...min) } : {}, ...max ? { maxLength: Math.max(...max) } : {}, doc: first.doc };
+    }
+    case "number": {
+      const all = ofKind(specs, "number");
+      const lower = looseBound(all, "min");
+      const upper = looseBound(all, "max");
+      return {
+        kind: "number",
+        ...lower.value !== void 0 ? { min: lower.value, ...lower.exclusive ? { minExclusive: true } : {} } : {},
+        ...upper.value !== void 0 ? { max: upper.value, ...upper.exclusive ? { maxExclusive: true } : {} } : {},
+        ...all.every((s) => s.integer === true) ? { integer: true } : {},
+        doc: first.doc
+      };
+    }
+  }
+}
+function specSchema(spec) {
+  switch (spec.kind) {
+    case "boolean":
+      return { type: "boolean" };
+    case "enum":
+      return { type: "string", enum: [...spec.values] };
+    case "string":
+      return { type: "string", ...spec.minLength !== void 0 ? { minLength: spec.minLength } : {}, ...spec.maxLength !== void 0 ? { maxLength: spec.maxLength } : {} };
+    case "number":
+      return {
+        type: spec.integer ? "integer" : "number",
+        ...spec.min !== void 0 ? { [spec.minExclusive ? "exclusiveMinimum" : "minimum"]: spec.min } : {},
+        ...spec.max !== void 0 ? { [spec.maxExclusive ? "exclusiveMaximum" : "maximum"]: spec.max } : {}
+      };
+  }
+}
+function specValidator(spec) {
+  switch (spec.kind) {
+    case "boolean":
+      return external_exports.boolean();
+    case "enum":
+      return external_exports.enum(spec.values);
+    case "string": {
+      const s = external_exports.string();
+      return spec.minLength !== void 0 || spec.maxLength !== void 0 ? s.min(spec.minLength ?? 0).max(spec.maxLength ?? Infinity) : s;
+    }
+    case "number":
+      return external_exports.number();
+  }
+}
+function optionNames(keys) {
+  return [...new Set(ROWS.filter(([pair]) => !keys || keys.includes(pair)).flatMap(([, row]) => Object.keys(row)))];
+}
+var pairKeys = (type, formats) => formats.map((f) => `${type}:${f}`);
+function buildOptions(keys) {
+  const properties = {};
+  const shape = {};
+  for (const name of optionNames(keys)) {
+    const { specs, pairs } = collect(name, keys);
+    const merged = mergeSpecs(name, specs);
+    properties[name] = { ...specSchema(merged), description: `${merged.doc} Pairs: ${pairs.join(", ")}.` };
+    shape[name] = specValidator(merged).optional();
+  }
+  return { properties, shape };
+}
+var ALL = buildOptions();
+var RENDER_OPTIONS_SCHEMA = {
+  type: "object",
+  description: "Options of the pair. Each option names the pairs that take it. The engine refuses an option that the pair does not list with E_INPUT, and a value outside the range of the pair.",
+  properties: ALL.properties,
+  additionalProperties: false
+};
+var RENDER_OPTIONS = external_exports.strictObject(ALL.shape);
+function toolPairs(tool) {
+  const map2 = TOOL_OPTIONS[tool];
+  if (!map2) throw new Error(`no engine options are mapped for the tool ${tool}`);
+  return pairKeys(map2.type, map2.formats);
+}
+function toolOptionProperties(tool, notes = {}) {
+  const out = {};
+  const keys = toolPairs(tool);
+  for (const [arg, name] of Object.entries(TOOL_OPTIONS[tool].options)) {
+    const { specs, pairs } = collect(name, keys);
+    const merged = mergeSpecs(name, specs);
+    out[arg] = { ...specSchema(merged), description: notes[arg] ?? `${merged.doc} Pairs: ${pairs.join(", ")}.` };
+  }
+  return out;
+}
+function toolOptionValidators(tool) {
+  const out = {};
+  const keys = toolPairs(tool);
+  for (const [arg, name] of Object.entries(TOOL_OPTIONS[tool].options)) {
+    out[arg] = specValidator(mergeSpecs(name, collect(name, keys).specs)).optional();
+  }
+  return out;
+}
+function engineOptionsOf(tool, args) {
+  const entries = Object.entries(TOOL_OPTIONS[tool].options).flatMap(([arg, name]) => args[arg] === void 0 ? [] : [[name, args[arg]]]);
+  return entries.length === 0 ? void 0 : Object.fromEntries(entries);
+}
+function routeAccess(cap, route) {
+  const dedicated = Object.entries(TOOL_OPTIONS).find(([, m]) => m.type === cap.type && m.formats.includes(cap.format));
+  if (!route.option) return { tool: dedicated?.[0] ?? "render" };
+  const { name } = route.option;
+  const argument = dedicated && Object.entries(dedicated[1].options).find(([, engineName]) => engineName === name)?.[0];
+  if (dedicated && argument) return { tool: dedicated[0], argument };
+  const row = OPTION_TABLE[`${cap.type}:${cap.format}`];
+  return row !== void 0 && Object.hasOwn(row, name) ? { tool: "render", argument: `options.${name}` } : void 0;
+}
+function withRouteAccess(caps) {
+  return caps.map((cap) => {
+    if (!cap.routes) return cap;
+    return { ...cap, routes: cap.routes.map((route) => ({ ...route, via: routeAccess(cap, route) })) };
+  });
 }
 
 // src/render-html.ts
@@ -36338,17 +36498,17 @@ var renderIo = {
 var TOOLS = [
   {
     name: "render_mermaid",
-    description: "Render Mermaid diagram source to an SVG, PNG or PDF file locally, through the sciengjs engine. format is svg (default), png or pdf. Class, state and sequence diagrams need no browser; other types need SCIENG_BROWSER. Returns {path, bytes, warnings}.",
+    description: "Render Mermaid diagram source to an SVG, PNG or PDF file locally, through the sciengjs engine. format is svg (default), png or pdf. Class, state and sequence diagrams need no browser; other types need SCIENG_BROWSER. lenient and scale are engine options: the engine refuses one that the format does not list (scale is png only) with E_INPUT. Returns {path, bytes, warnings}.",
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
-      properties: { ...renderIo, format: { type: "string", enum: [...MERMAID_FORMATS], description: "Output format (default svg)." } },
+      properties: { ...renderIo, format: { type: "string", enum: [...MERMAID_FORMATS], description: "Output format (default svg)." }, ...toolOptionProperties("render_mermaid") },
       additionalProperties: false
     }
   },
   {
     name: "render",
-    description: "Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the keys of that type, and the engine checks them. STEP, IGES and BREP are binary: give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.",
+    description: "Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the typed options of that pair, and the engine checks them against the pair. STEP, IGES and BREP are binary: give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.",
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -36356,7 +36516,7 @@ var TOOLS = [
         ...renderIo,
         type: { type: "string", enum: [...INPUT_TYPES], description: "Input type of the source." },
         format: { type: "string", enum: [...OUTPUT_FORMATS], description: "Output format." },
-        options: { type: "object", description: "Per-type options, passed to the engine unchanged.", additionalProperties: true }
+        options: RENDER_OPTIONS_SCHEMA
       },
       required: ["type", "format"],
       additionalProperties: false
@@ -36364,17 +36524,17 @@ var TOOLS = [
   },
   {
     name: "render_dot",
-    description: "Render Graphviz DOT source to an SVG or PNG file locally, through the sciengjs engine. format is svg (default) or png. Returns {path, bytes, warnings}.",
+    description: "Render Graphviz DOT source to an SVG or PNG file locally, through the sciengjs engine. format is svg (default) or png. scale is an engine option of png: the engine refuses it for svg with E_INPUT. Returns {path, bytes, warnings}.",
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
-      properties: { ...renderIo, format: { type: "string", enum: ["svg", "png"], description: "Output format (default svg)." } },
+      properties: { ...renderIo, format: { type: "string", enum: ["svg", "png"], description: "Output format (default svg)." }, ...toolOptionProperties("render_dot") },
       additionalProperties: false
     }
   },
   {
     name: "capabilities",
-    description: "Report each input and output pair of the local engine, its stage, and whether that stage is ready on this machine. Returns {capabilities}.",
+    description: "Report each input and output pair of the local engine, its stage, and whether that stage is ready on this machine. A pair whose inputs need different stages has routes: each route gives its stage, its readiness and the tool (via) that reaches it. A route that starts with an engine option names that option and the tool argument. Returns {engine_version, capabilities}.",
     annotations: { readOnlyHint: true, destructiveHint: false },
     inputSchema: { type: "object", properties: {}, additionalProperties: false }
   },
@@ -36387,7 +36547,7 @@ var TOOLS = [
       properties: {
         ...renderIo,
         format: { type: "string", enum: [...LATEX_FORMATS], description: "Output format (default svg)." },
-        scale: { type: "number", description: "Scale of the render. Applies to png only; svg and pdf ignore it with a warning." },
+        scale: toolOptionProperties("render_latex", { scale: "Scale of the render. Applies to png only; svg and pdf ignore it with a warning." }).scale,
         dpi: { type: "number", description: "Deprecated alias of scale: for png with no scale, scale is dpi/100. svg and pdf ignore it with a warning." }
       },
       additionalProperties: false
@@ -36432,8 +36592,7 @@ var TOOLS = [
         html: { type: "string", description: "Inline HTML text. Provide exactly one of html / input_path." },
         input_path: { type: "string", description: "Path to an .html file. Provide exactly one of html / input_path." },
         output_path: { type: "string", description: "Output .md path (required). It must not exist." },
-        download_images: { type: "boolean", description: "Fetch remote images (default false)." },
-        browser: { type: "boolean", description: "Use a headless browser for the conversion (default false)." }
+        ...toolOptionProperties("html_to_markdown", { download_images: "Fetch remote images (default false).", browser: "Use a headless browser for the conversion (default false)." })
       },
       required: ["output_path"],
       additionalProperties: false
@@ -36474,7 +36633,7 @@ var MermaidFormat = external_exports.enum(MERMAID_FORMATS);
 var RenderAnyExtra = {
   type: external_exports.enum(INPUT_TYPES),
   format: external_exports.enum(OUTPUT_FORMATS),
-  options: external_exports.record(external_exports.string(), external_exports.unknown()).optional()
+  options: RENDER_OPTIONS.optional()
 };
 function resolveRenderIo(raw, extra, ext = ".svg") {
   const schema = extra ? RenderArgs.extend(extra).strict() : RenderArgs;
@@ -36525,17 +36684,18 @@ function latexScale(format, scale, dpi) {
   warnings.push(`dpi is deprecated; use scale (dpi ${dpi} gives scale ${dpi / 100})`);
   return { scale: dpi / 100, warnings };
 }
-function sourceRenderHandler(formats, render2) {
+function sourceRenderHandler(formats, render2, tool) {
+  const optionValidators = toolOptionValidators(tool);
   return async (raw) => {
     const format = formats.parse(raw?.format ?? "svg");
-    const { code, out } = resolveRenderIo(raw, { format: formats.optional() }, `.${format}`);
-    const res = await render2(code, out, format);
+    const { code, out, args } = resolveRenderIo(raw, { format: formats.optional(), ...optionValidators }, `.${format}`);
+    const res = await render2(code, out, format, engineOptionsOf(tool, args));
     return JSON.stringify({ path: out, bytes: res.bytes, warnings: res.warnings });
   };
 }
 function makeHandlers() {
   return {
-    render_mermaid: sourceRenderHandler(MermaidFormat, renderMermaidSource),
+    render_mermaid: sourceRenderHandler(MermaidFormat, renderMermaidSource, "render_mermaid"),
     render: async (raw) => {
       const pre = external_exports.object({ format: external_exports.enum(OUTPUT_FORMATS), type: external_exports.enum(INPUT_TYPES) }).passthrough().parse(raw ?? {});
       const format = pre.format;
@@ -36550,10 +36710,10 @@ function makeHandlers() {
       const { code, out } = resolveRenderIo(raw, RenderAnyExtra, `.${format}`);
       return JSON.stringify(await renderAny(pre.type, format, code, out, options));
     },
-    render_dot: sourceRenderHandler(DotFormat, renderDotSource),
+    render_dot: sourceRenderHandler(DotFormat, renderDotSource, "render_dot"),
     capabilities: async (raw) => {
       NoArgs.parse(raw ?? {});
-      return JSON.stringify({ capabilities: await capabilities(engineConfig()) });
+      return JSON.stringify({ engine_version: engineVersion(), capabilities: withRouteAccess(await capabilities(engineConfig())) });
     },
     render_latex: async (raw) => {
       const { code, out, args } = resolveRenderIo(raw, { format: external_exports.enum(LATEX_FORMATS).optional(), scale: external_exports.number().optional(), dpi: external_exports.number().optional() }, ".svg");

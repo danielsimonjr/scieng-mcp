@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- The `render` tool describes its `options` argument from the option table of sciengjs 1.1.0. The schema lists each option with its kind, its range and the pairs that take it. The tool refuses a name that the table does not list. Before, `options` took any key.
+- `render_mermaid` takes `lenient` and `scale`. `render_dot` takes `scale`. `render_latex` and `html_to_markdown` keep their options, and their schemas take the type and the range from the engine table. The engine refuses an option that the format does not list with `E_INPUT`.
+- The `capabilities` tool gives `engine_version`. Each route of a pair (sciengjs 1.1.0) gives `via`: the tool, and the argument when the route starts with an engine option.
+- `test/engine-surface.test.ts` fails when the engine adds a route or an option that no tool exposes, when a tool takes an option that the engine does not know, and when the engine version is before 1.1.0.
+
+### Changed
+
+- The dependency is `@danielsimonjr/sciengjs` `^1.1.0`.
+
+### Fixed
+
+- `scripts/bundle.mjs` finds the `manifold-3d` files through the exported path of its wasm file. The bundle did not build with manifold-3d 3.5.5, which exports only an import condition for its main entry.
+
 ## [1.0.9] - 2026-11-06
 
 ### Added

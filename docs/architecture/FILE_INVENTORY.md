@@ -8,37 +8,37 @@ This report lists each source file that the map census finds, with a disposition
 
 **Language**: typescript
 
-**Total files**: 33
+**Total files**: 35
 
 ## Disposition counts
 
 | Disposition | Count | Meaning |
 | --- | --: | --- |
-| `reachable` | 10 | A `src`-area file that an entry root reaches. |
+| `reachable` | 11 | A `src`-area file that an entry root reaches. |
 | `build-entry` | 1 | A `src`-area file that is an entry root. |
 | `test-only` | 0 | A `src`-area file that only a test reaches. |
 | `orphan` | 3 | A `src`-area file that nothing reaches. Delete it, or wire it to a root. |
-| `test` | 16 | A file in a `test/` or `tests/` folder, or a `*.test.ts` or `*.spec.ts` file. |
+| `test` | 17 | A file in a `test/` or `tests/` folder, or a `*.test.ts` or `*.spec.ts` file. |
 | `tool` | 3 | A file in a `tools/` or `scripts/` folder outside `src/`. |
 | `config` | 0 | A `*.config.*` file of TypeScript or JavaScript. |
 | `example` | 0 | A file in `examples/` or `docs/`. |
 | `bench` | 0 | A file in `bench/` or `benchmarks/`, or a `*.bench.*` file. |
-| **Total** | **33** | |
+| **Total** | **35** | |
 
 ## Per-area counts
 
 | Area | Files |
 | --- | --: |
-| `src` | 14 |
-| `tests` | 16 |
+| `src` | 15 |
+| `tests` | 17 |
 | `tools` | 3 |
 
 ## Per-package counts
 
 | Package | Files |
 | --- | --: |
-| `(root)` | 22 |
-| `scieng-mcp` | 11 |
+| `(root)` | 23 |
+| `scieng-mcp` | 12 |
 
 ## All files
 
@@ -47,23 +47,25 @@ This report lists each source file that the map census finds, with a disposition
 | `plugin/skills/scieng/engineering-patterns.ts` | (root) | src | orphan | 962 |
 | `plugin/skills/scieng/stubs/docx.d.ts` | (root) | src | orphan | 53 |
 | `scripts/block-network.mjs` | (root) | tools | tool | 37 |
-| `scripts/bundle.mjs` | (root) | tools | tool | 82 |
+| `scripts/bundle.mjs` | (root) | tools | tool | 84 |
 | `scripts/smoke-handshake.mjs` | (root) | tools | tool | 22 |
 | `smoke/render.smoke.ts` | (root) | src | orphan | 67 |
-| `src/engine-config.ts` | scieng-mcp | src | reachable | 23 |
+| `src/engine-config.ts` | scieng-mcp | src | reachable | 35 |
+| `src/engine-options.ts` | scieng-mcp | src | reachable | 260 |
 | `src/index.ts` | scieng-mcp | src | build-entry | 34 |
 | `src/ooxml-edit.ts` | scieng-mcp | src | reachable | 206 |
 | `src/render-any.ts` | scieng-mcp | src | reachable | 34 |
-| `src/render-dot.ts` | scieng-mcp | src | reachable | 16 |
+| `src/render-dot.ts` | scieng-mcp | src | reachable | 15 |
 | `src/render-html.ts` | scieng-mcp | src | reachable | 217 |
-| `src/render-latex.ts` | scieng-mcp | src | reachable | 200 |
+| `src/render-latex.ts` | scieng-mcp | src | reachable | 201 |
 | `src/render-lib.ts` | scieng-mcp | src | reachable | 156 |
 | `src/render-markdown.ts` | scieng-mcp | src | reachable | 249 |
 | `src/render-mermaid.ts` | scieng-mcp | src | reachable | 23 |
-| `src/tools.ts` | scieng-mcp | src | reachable | 359 |
-| `test/bundle-gate.test.ts` | (root) | tests | test | 294 |
+| `src/tools.ts` | scieng-mcp | src | reachable | 361 |
+| `test/bundle-gate.test.ts` | (root) | tests | test | 299 |
 | `test/docs-latex.test.ts` | (root) | tests | test | 21 |
 | `test/engine-config.test.ts` | (root) | tests | test | 15 |
+| `test/engine-surface.test.ts` | (root) | tests | test | 176 |
 | `test/html-to-markdown.test.ts` | (root) | tests | test | 212 |
 | `test/no-network.test.ts` | (root) | tests | test | 39 |
 | `test/ooxml-edit.test.ts` | (root) | tests | test | 212 |

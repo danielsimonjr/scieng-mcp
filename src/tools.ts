@@ -5,7 +5,8 @@ import { readInput, readInputBytes, deriveOutputPath, writeOutput } from "./rend
 import { renderMermaidSource, MERMAID_FORMATS } from "./render-mermaid.ts";
 import { renderAny, renderPlotSvg } from "./render-any.ts";
 import { renderDotSource } from "./render-dot.ts";
-import { engineConfig } from "./engine-config.ts";
+import { engineConfig, engineVersion } from "./engine-config.ts";
+import { RENDER_OPTIONS, RENDER_OPTIONS_SCHEMA, toolOptionProperties, toolOptionValidators, engineOptionsOf, withRouteAccess } from "./engine-options.ts";
 import { renderLatexSource, LATEX_FORMATS } from "./render-latex.ts";
 import { buildHtml, resolveStaticBlocks, type HtmlBlock } from "./render-html.ts";
 import { applyEdits } from "./ooxml-edit.ts";
@@ -86,21 +87,21 @@ const renderIo = {
   input_path: { type: "string" as const, description: INPUT_DESC },
   output_path: { type: "string" as const, description: OUTPUT_DESC },
 };
-/** The seven MCP tools. Each entry holds the name, the description, the annotations and the input schema. */
+/** The eight MCP tools. Each entry holds the name, the description, the annotations and the input schema. */
 export const TOOLS: Tool[] = [
   {
     name: "render_mermaid",
-    description: "Render Mermaid diagram source to an SVG, PNG or PDF file locally, through the sciengjs engine. format is svg (default), png or pdf. Class, state and sequence diagrams need no browser; other types need SCIENG_BROWSER. Returns {path, bytes, warnings}.",
+    description: "Render Mermaid diagram source to an SVG, PNG or PDF file locally, through the sciengjs engine. format is svg (default), png or pdf. Class, state and sequence diagrams need no browser; other types need SCIENG_BROWSER. lenient and scale are engine options: the engine refuses one that the format does not list (scale is png only) with E_INPUT. Returns {path, bytes, warnings}.",
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
-      properties: { ...renderIo, format: { type: "string", enum: [...MERMAID_FORMATS], description: "Output format (default svg)." } },
+      properties: { ...renderIo, format: { type: "string", enum: [...MERMAID_FORMATS], description: "Output format (default svg)." }, ...toolOptionProperties("render_mermaid") },
       additionalProperties: false,
     },
   },
   {
     name: "render",
-    description: "Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the keys of that type, and the engine checks them. STEP, IGES and BREP are binary: give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.",
+    description: "Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the typed options of that pair, and the engine checks them against the pair. STEP, IGES and BREP are binary: give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.",
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -108,7 +109,7 @@ export const TOOLS: Tool[] = [
         ...renderIo,
         type: { type: "string", enum: [...INPUT_TYPES], description: "Input type of the source." },
         format: { type: "string", enum: [...OUTPUT_FORMATS], description: "Output format." },
-        options: { type: "object", description: "Per-type options, passed to the engine unchanged.", additionalProperties: true },
+        options: RENDER_OPTIONS_SCHEMA,
       },
       required: ["type", "format"],
       additionalProperties: false,
@@ -116,17 +117,17 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "render_dot",
-    description: "Render Graphviz DOT source to an SVG or PNG file locally, through the sciengjs engine. format is svg (default) or png. Returns {path, bytes, warnings}.",
+    description: "Render Graphviz DOT source to an SVG or PNG file locally, through the sciengjs engine. format is svg (default) or png. scale is an engine option of png: the engine refuses it for svg with E_INPUT. Returns {path, bytes, warnings}.",
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
-      properties: { ...renderIo, format: { type: "string", enum: ["svg", "png"], description: "Output format (default svg)." } },
+      properties: { ...renderIo, format: { type: "string", enum: ["svg", "png"], description: "Output format (default svg)." }, ...toolOptionProperties("render_dot") },
       additionalProperties: false,
     },
   },
   {
     name: "capabilities",
-    description: "Report each input and output pair of the local engine, its stage, and whether that stage is ready on this machine. Returns {capabilities}.",
+    description: "Report each input and output pair of the local engine, its stage, and whether that stage is ready on this machine. A pair whose inputs need different stages has routes: each route gives its stage, its readiness and the tool (via) that reaches it. A route that starts with an engine option names that option and the tool argument. Returns {engine_version, capabilities}.",
     annotations: { readOnlyHint: true, destructiveHint: false },
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
@@ -139,7 +140,7 @@ export const TOOLS: Tool[] = [
       properties: {
         ...renderIo,
         format: { type: "string", enum: [...LATEX_FORMATS], description: "Output format (default svg)." },
-        scale: { type: "number", description: "Scale of the render. Applies to png only; svg and pdf ignore it with a warning." },
+        scale: toolOptionProperties("render_latex", { scale: "Scale of the render. Applies to png only; svg and pdf ignore it with a warning." }).scale,
         dpi: { type: "number", description: "Deprecated alias of scale: for png with no scale, scale is dpi/100. svg and pdf ignore it with a warning." },
       },
       additionalProperties: false,
@@ -183,8 +184,7 @@ export const TOOLS: Tool[] = [
         html: { type: "string", description: "Inline HTML text. Provide exactly one of html / input_path." },
         input_path: { type: "string", description: "Path to an .html file. Provide exactly one of html / input_path." },
         output_path: { type: "string", description: "Output .md path (required). It must not exist." },
-        download_images: { type: "boolean", description: "Fetch remote images (default false)." },
-        browser: { type: "boolean", description: "Use a headless browser for the conversion (default false)." },
+        ...toolOptionProperties("html_to_markdown", { download_images: "Fetch remote images (default false).", browser: "Use a headless browser for the conversion (default false)." }),
       },
       required: ["output_path"],
       additionalProperties: false,
@@ -226,7 +226,7 @@ const MermaidFormat = z.enum(MERMAID_FORMATS);
 const RenderAnyExtra = {
   type: z.enum(INPUT_TYPES),
   format: z.enum(OUTPUT_FORMATS),
-  options: z.record(z.string(), z.unknown()).optional(),
+  options: RENDER_OPTIONS.optional(),
 };
 
 function resolveRenderIo<T extends z.ZodRawShape = Record<string, never>>(raw: unknown, extra?: T, ext = ".svg"): { code: string; out: string; args: Record<string, unknown> } {
@@ -296,12 +296,14 @@ function latexScale(format: string, scale: number | undefined, dpi: number | und
  */
 function sourceRenderHandler<F extends string>(
   formats: z.ZodType<F>,
-  render: (code: string, out: string, format: F) => Promise<{ bytes: number; warnings: string[] }>,
+  render: (code: string, out: string, format: F, options?: Record<string, unknown>) => Promise<{ bytes: number; warnings: string[] }>,
+  tool: string,
 ): ToolHandler {
+  const optionValidators = toolOptionValidators(tool);
   return async (raw) => {
     const format = formats.parse((raw as { format?: unknown } | undefined)?.format ?? "svg");
-    const { code, out } = resolveRenderIo(raw, { format: formats.optional() }, `.${format}`);
-    const res = await render(code, out, format);
+    const { code, out, args } = resolveRenderIo(raw, { format: formats.optional(), ...optionValidators }, `.${format}`);
+    const res = await render(code, out, format, engineOptionsOf(tool, args));
     return JSON.stringify({ path: out, bytes: res.bytes, warnings: res.warnings });
   };
 }
@@ -311,7 +313,7 @@ function sourceRenderHandler<F extends string>(
  */
 export function makeHandlers(): Record<string, ToolHandler> {
   return {
-    render_mermaid: sourceRenderHandler(MermaidFormat, renderMermaidSource),
+    render_mermaid: sourceRenderHandler(MermaidFormat, renderMermaidSource, "render_mermaid"),
     render: async (raw) => {
       const pre = z.object({ format: z.enum(OUTPUT_FORMATS), type: z.enum(INPUT_TYPES) }).passthrough().parse(raw ?? {});
       const format = pre.format;
@@ -327,10 +329,10 @@ export function makeHandlers(): Record<string, ToolHandler> {
       const { code, out } = resolveRenderIo(raw, RenderAnyExtra, `.${format}`);
       return JSON.stringify(await renderAny(pre.type, format, code, out, options));
     },
-    render_dot: sourceRenderHandler(DotFormat, renderDotSource),
+    render_dot: sourceRenderHandler(DotFormat, renderDotSource, "render_dot"),
     capabilities: async (raw) => {
       NoArgs.parse(raw ?? {});
-      return JSON.stringify({ capabilities: await engineCapabilities(engineConfig()) });
+      return JSON.stringify({ engine_version: engineVersion(), capabilities: withRouteAccess(await engineCapabilities(engineConfig())) });
     },
     render_latex: async (raw) => {
       const { code, out, args } = resolveRenderIo(raw, { format: z.enum(LATEX_FORMATS).optional(), scale: z.number().optional(), dpi: z.number().optional() }, ".svg");
