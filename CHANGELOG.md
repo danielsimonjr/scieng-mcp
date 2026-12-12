@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- Lockfile refresh clears the high and critical advisories reported by `bun audit` (minimatch 11.0.4 to 11.0.8, glob 14.0.3 to 14.0.6). No dependency range and no source file changed.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added
