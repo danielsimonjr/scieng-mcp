@@ -7,7 +7,7 @@ import {
   parentLauncher,
   setBrowserLauncher,
   setProfileRoot
-} from "./chunk-AR67YSHY.mjs";
+} from "./chunk-AC2U55W2.mjs";
 import "./chunk-GV4YAMIC.mjs";
 import {
   RENDER_ERROR_CODES,

@@ -8,9 +8,9 @@ Draw a TikZ picture from: $ARGUMENTS
 1. Load the `scieng` skill. Use the output rules of the skill.
 2. Read the arguments. `--format` sets the output: `svg` (the default), `png` or `pdf`. `--out <folder>` sets the output folder. The rest is a description of the picture, or the path of a `.tex` file. When the arguments hold no description and no path, ask for one and stop.
 3. With a description, write one `tikzpicture` environment. You can also write one picture of a supported package: `circuitikz`, `tikzcd`, `\chemfig`, `\ce` of `mhchem`, or `prooftree`. Never invent a part value, a label or a bond that the description does not give. When a fact is missing, ask for it and stop.
-   - Add `\usepackage` lines only for the supported packages: `tikz`, `circuitikz`, `xcolor`, `tikz-cd`, `tikz-3dplot`, `smartdiagram`, `chemfig`, `mhchem`, `bussproofs`, `amsmath`, `amssymb`. The `hobby` and `cd` TikZ libraries are supported.
+   - Add `\usepackage` lines only for the supported packages: `tikz`, `circuitikz`, `xcolor`, `tikz-cd`, `tikz-3dplot`, `smartdiagram`, `chemfig`, `mhchem`, `bussproofs`, `amsmath`, `amssymb`, `fontenc`, `lmodern`. The `hobby` and `cd` TikZ libraries are supported.
    - The engine refuses a package with the GPL as its only licence. The error names the replacement. For `pgfplots`, use `/scieng-mcp:plot`. For `pgf-umlsd`, use a Mermaid sequence diagram. Others: `xy` (use `tikz-cd`), `esvect` (use `\vec` or `\overrightarrow`), `mathrsfs` (use `\mathscr` from `eucal`).
-   - The text is English. Only the OT1 font encoding is bundled, so do not load `fontenc` with another encoding.
+   - The text is English. The font encodings OT1, T1 and TS1 work, and so does the package `lmodern`. The first use of T1, TS1 or `lmodern` downloads one more bundle (7.6 MB). Another font encoding fails with `E_UNSUPPORTED`.
 4. Save the source as `<name>.tex` in the output folder.
 5. Call `render` with `type` set to `tikz` and the `format`. Set `input_path` to the `.tex` file. Set `output_path` to `<name>.<format>` in the output folder. For `png`, set `options.scale` when the user gives a size.
 6. Read the tool result. A result with `"status":"error"` is a failure. Report its code.

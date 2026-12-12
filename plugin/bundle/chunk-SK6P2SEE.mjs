@@ -10,7 +10,7 @@ import {
   loadBundles,
   requestBundles,
   unpackBundle
-} from "./chunk-KZXYK7LB.mjs";
+} from "./chunk-POL4KXZL.mjs";
 import {
   sanitizeSvg
 } from "./chunk-5GOVO7M7.mjs";
@@ -400,6 +400,7 @@ var libraries_default = {
 
 // node_modules/@danielsimonjr/sciengjs/dist/tex/detect.js
 var BUNDLE_PACKAGES = {
+  lmodern: ["lmodern"],
   core: [
     "tikz",
     "pgf",
@@ -566,9 +567,13 @@ for (const [bundle, names] of Object.entries(BUNDLE_PACKAGES)) {
     BUNDLE_OF.set(name, bundle);
   }
 }
-var BUNDLED_ENCODING = "OT1";
+var LATIN_ENCODINGS = ["T1", "TS1"];
+var BUNDLED_ENCODINGS = ["OT1", ...LATIN_ENCODINGS];
+function optionList(options) {
+  return (options ?? "").split(",").map((option) => option.trim()).filter((option) => option !== "");
+}
 function foreignEncoding(options) {
-  return (options ?? "").split(",").map((option) => option.trim()).find((option) => option !== "" && option !== BUNDLED_ENCODING);
+  return optionList(options).find((option) => !BUNDLED_ENCODINGS.includes(option));
 }
 function blank(chars, from, to) {
   countRead(from, to);
@@ -664,7 +669,8 @@ function findPackages(text) {
       const name = part.trim();
       if (name !== "") {
         const encoding = name === "fontenc" ? foreignEncoding(m.options) : void 0;
-        findings.push(encoding === void 0 ? { name, index: m.index } : { name, index: m.index, encoding });
+        const latin = name === "fontenc" && optionList(m.options).some((option) => LATIN_ENCODINGS.includes(option));
+        findings.push({ name, index: m.index, ...encoding === void 0 ? {} : { encoding }, ...latin ? { latin } : {} });
       }
     }
   }
@@ -735,7 +741,8 @@ function detectBundles(source) {
   const packages = /* @__PURE__ */ new Set();
   const libraries = /* @__PURE__ */ new Set();
   const positionOf = positionCounter(text);
-  for (const { name, index, encoding, library } of findings) {
+  let latinModern = false;
+  for (const { name, index, encoding, library, latin } of findings) {
     if (library !== void 0) {
       const entry = checkLibrary(library, name, positionOf(index));
       for (const bundle2 of entry.bundles)
@@ -744,7 +751,11 @@ function detectBundles(source) {
       continue;
     }
     if (encoding !== void 0) {
-      throw new RenderError("E_UNSUPPORTED", `Font encoding "${encoding}" is not available: only the OT1 encoding is bundled, and the Latin Modern fonts that T1 needs are in no bundle. Use the OT1 encoding or remove the fontenc option.`, positionOf(index));
+      throw new RenderError("E_UNSUPPORTED", `Font encoding "${encoding}" is not available: only the OT1, T1 and TS1 encodings are bundled. Use one of them or remove the fontenc option.`, positionOf(index));
+    }
+    if (latin === true) {
+      bundles.add("lmodern");
+      latinModern = true;
     }
     const replacement = Object.hasOwn(GPL_REPLACEMENTS, name) ? GPL_REPLACEMENTS[name] : void 0;
     const bundle = BUNDLE_OF.get(name);
@@ -764,7 +775,8 @@ function detectBundles(source) {
     bundles: ["core", ...rest],
     packages: [...packages].sort(),
     libraries: [...libraries].sort(),
-    colorTables: [...tables].sort()
+    colorTables: [...tables].sort(),
+    latinModern
   };
 }
 
@@ -1077,7 +1089,7 @@ function binaryEntries(priv, text, head, max) {
   return out;
 }
 var r2 = (v) => String(Math.round(v * 100) / 100);
-function readType1(pfb) {
+function readType1(pfb, encodingOverride) {
   const { clear, enc } = segments(pfb);
   const priv = decryptType1(enc, 55665, 4);
   const text = latin1(priv);
@@ -1091,7 +1103,9 @@ function readType1(pfb) {
   const fontBBox = nums(/\/FontBBox\s*[{[]([^}\]]*)[}\]]/) ?? [0, 0, 0, 0];
   const fontMatrix = nums(/\/FontMatrix\s*\[([^\]]*)\]/) ?? [1e-3, 0, 0, 1e-3, 0, 0];
   let encoding;
-  if (/\/Encoding\s+StandardEncoding\s+def/.test(clear))
+  if (encodingOverride !== void 0)
+    encoding = Array.from({ length: 256 }, (_, code) => encodingOverride[code]);
+  else if (/\/Encoding\s+StandardEncoding\s+def/.test(clear))
     encoding = STANDARD.slice();
   else {
     encoding = new Array(256);
@@ -1439,7 +1453,7 @@ function dviToSvg(dvi, fontFiles, opt = {}) {
         missing.add(name);
         ld = null;
       } else
-        ld = { tfm: readTfm(files.tfm), t1: files.pfb ? readType1(files.pfb) : null };
+        ld = { tfm: readTfm(files.tfm), t1: files.pfb ? readType1(files.pfb, files.encoding ?? void 0) : null };
       loaded.set(name, ld);
     }
     fonts.set(k, { name, size: sz, ld });
@@ -1639,6 +1653,79 @@ ${out.join("\n")}
         throw new Error(`DVI opcode ${o} at byte ${p - 1}`);
     }
   }
+}
+
+// node_modules/@danielsimonjr/sciengjs/dist/tex/fontmap.js
+var FONT_MAP_FILES = ["lm.map"];
+var CODES = 256;
+var decode = (bytes) => new TextDecoder().decode(bytes);
+function parseFontMap(text) {
+  const out = /* @__PURE__ */ new Map();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === "" || line.startsWith("%"))
+      continue;
+    const words = line.replace(/"[^"]*"/g, " ").split(/\s+/);
+    let pfb;
+    let encoding = null;
+    for (const word of words.slice(1)) {
+      if (!word.startsWith("<"))
+        continue;
+      const file = word.replace(/^<\[?/, "").toLowerCase();
+      if (file.endsWith(".pfb") || file.endsWith(".pfa"))
+        pfb = file;
+      else if (file.endsWith(".enc"))
+        encoding = file;
+    }
+    if (pfb !== void 0)
+      out.set(words[0].toLowerCase(), { pfb, encoding });
+  }
+  return out;
+}
+function parseEncoding(text) {
+  const body = text.replace(/%[^\r\n]*/g, "");
+  const open = body.indexOf("[");
+  const close = body.indexOf("]", open);
+  const names = open < 0 || close < 0 ? [] : [...body.slice(open + 1, close).matchAll(/\/([^\s/[\]]+)/g)].map((m) => m[1]);
+  if (names.length !== CODES)
+    throw new Error(`the encoding file names ${names.length} glyphs, and ${CODES} are expected`);
+  return names.map((n) => n === ".notdef" ? void 0 : n);
+}
+function fontLookup(get) {
+  let map;
+  const encodings = /* @__PURE__ */ new Map();
+  const mapOf = () => {
+    if (map === void 0) {
+      map = /* @__PURE__ */ new Map();
+      for (const file of FONT_MAP_FILES) {
+        const bytes = get(file);
+        if (bytes !== void 0)
+          for (const [name, entry] of parseFontMap(decode(bytes)))
+            map.set(name, entry);
+      }
+    }
+    return map;
+  };
+  return (name) => {
+    const tfm = get(`${name}.tfm`);
+    if (tfm === void 0)
+      return null;
+    const entry = mapOf().get(name.toLowerCase());
+    if (entry === void 0)
+      return { tfm, pfb: get(`${name}.pfb`) ?? null, encoding: null };
+    const pfb = get(entry.pfb) ?? null;
+    if (pfb === null || entry.encoding === null)
+      return { tfm, pfb, encoding: null };
+    let encoding = encodings.get(entry.encoding);
+    if (encoding === void 0) {
+      const bytes = get(entry.encoding);
+      if (bytes === void 0)
+        throw new Error(`the font map names the encoding file ${entry.encoding} for the font ${name}, and the tree has no such file`);
+      encoding = parseEncoding(decode(bytes));
+      encodings.set(entry.encoding, encoding);
+    }
+    return { tfm, pfb, encoding };
+  };
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/tex/vfs.js
@@ -2188,7 +2275,7 @@ function createSpecials() {
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/tex/render.js
-var decode = (b) => {
+var decode2 = (b) => {
   let s = "";
   if (b === void 0)
     return s;
@@ -2230,12 +2317,12 @@ async function renderTex(o) {
   });
   const texMs = performance.now() - t0;
   const dvi = run.written.get(`${job}.dvi`);
-  const log = decode(run.written.get(`${job}.log`));
+  const log = decode2(run.written.get(`${job}.log`));
   if (dvi === void 0) {
     const err = firstTexError(log, r3.terminal);
     const missing = fontNotLoadable(err.message);
     if (missing !== void 0) {
-      throw new RenderError("E_UNSUPPORTED", `The TeX font ${missing.font} needs the metric file ${missing.file}.tfm, and no bundle holds it. The bundles hold the Computer Modern fonts with the OT1 encoding. A text symbol of the TS1 encoding (for example \\textdegree or \\texteuro) and the T1 encoding need other fonts.`, err.line === void 0 ? {} : { line: err.line });
+      throw new RenderError("E_UNSUPPORTED", `The TeX font ${missing.font} needs the metric file ${missing.file}.tfm, and no bundle holds it. The bundles hold the Computer Modern fonts with the OT1 encoding, and the Latin Modern fonts with the OT1, T1 and TS1 encodings. A text symbol of the TS1 encoding (for example \\textdegree or \\texteuro) needs the T1 or TS1 option of fontenc, or the lmodern package, which load the Latin Modern fonts.`, err.line === void 0 ? {} : { line: err.line });
     }
     throw new RenderError("E_INPUT", `TeX stopped with no output: ${err.message}`, err.line === void 0 ? {} : { line: err.line });
   }
@@ -2243,10 +2330,7 @@ async function renderTex(o) {
   const specials = createSpecials();
   let converted;
   try {
-    converted = dviToSvg(dvi, (name) => {
-      const tfm = run.get(`${name}.tfm`);
-      return tfm ? { tfm, pfb: run.get(`${name}.pfb`) ?? null } : null;
-    }, { special: specials.special, transformed: o.skipTransformedBoxes === false ? () => false : specials.transformed, unitPerPt: SPECIAL_UNIT_PER_PT, ...o.margin === void 0 ? {} : { margin: o.margin } });
+    converted = dviToSvg(dvi, fontLookup((file) => run.get(file)), { special: specials.special, transformed: o.skipTransformedBoxes === false ? () => false : specials.transformed, unitPerPt: SPECIAL_UNIT_PER_PT, ...o.margin === void 0 ? {} : { margin: o.margin } });
   } catch (e) {
     if (isRenderError(e))
       throw e;
@@ -2302,10 +2386,11 @@ async function coreOf(files) {
   };
   return value;
 }
+var LATIN_MODERN_DEFAULTS = "\\renewcommand{\\rmdefault}{lmr}\\renewcommand{\\sfdefault}{lmss}\\renewcommand{\\ttdefault}{lmtt}";
 var DOCUMENT_CLASS = /\\documentclass\s*(?:\[([^\]]*)\])?(\s*\{[^}]*\})?/;
-function wrapSource(source, packages, colorTables = []) {
+function wrapSource(source, packages, colorTables = [], latinModern = false) {
   const clean = sanitize(source);
-  const tables = colorTables.length === 0 ? "" : `\\usepackage[${colorTables.join(",")}]{xcolor}`;
+  const tables = (colorTables.length === 0 ? "" : `\\usepackage[${colorTables.join(",")}]{xcolor}`) + (latinModern ? LATIN_MODERN_DEFAULTS : "");
   const doc = DOCUMENT_CLASS.exec(clean);
   if (doc !== null) {
     const list = (doc[1] ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
@@ -2351,7 +2436,7 @@ async function renderTikzSvg(source, options, settings) {
     engine: base.engine,
     format: base.format,
     tree,
-    source: wrapSource(source, detected.packages, detected.colorTables),
+    source: wrapSource(source, detected.packages, detected.colorTables, detected.latinModern),
     jobName: "job",
     timeoutMs: settings.timeoutMs,
     ...margin === void 0 ? {} : { margin }

@@ -10,7 +10,7 @@ import {
   RESVG_WASM_FILE,
   bundledFontPathIn,
   readAsset
-} from "./chunk-KPDW6C6B.mjs";
+} from "./chunk-W5ES4LDK.mjs";
 import {
   MAX_SCALE
 } from "./chunk-24YWW4HU.mjs";

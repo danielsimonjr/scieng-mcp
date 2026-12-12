@@ -3,7 +3,7 @@ import { createRequire as __createRequire } from 'node:module';import { fileURLT
 import {
   serveBundles,
   texCoreFiles
-} from "./chunk-KZXYK7LB.mjs";
+} from "./chunk-POL4KXZL.mjs";
 import {
   OPTION_TABLE,
   checkOptions
@@ -13,18 +13,20 @@ import {
   NATIVE_HEADERS
 } from "./chunk-MSMYPKLX.mjs";
 import {
+  isRecordedBrowser,
   reapJob
-} from "./chunk-6EFT5NS7.mjs";
+} from "./chunk-XVKYXYIL.mjs";
 import {
   JOB_PREFIX,
   describeThrown,
   isLaunchRequest,
+  parentRecordCheck,
   serveLaunch,
   waitForExits
-} from "./chunk-AR67YSHY.mjs";
+} from "./chunk-AC2U55W2.mjs";
 import {
   loadConfig
-} from "./chunk-KPDW6C6B.mjs";
+} from "./chunk-W5ES4LDK.mjs";
 import "./chunk-24YWW4HU.mjs";
 import {
   checkDelay,
@@ -35391,7 +35393,11 @@ function runInWorker(job, limits) {
       } catch {
       }
     };
-    const reapDeps = () => ({ mustSweep: process.platform !== "win32" && browsers.length > 0, ...limits.reapDeps });
+    const reapDeps = () => ({
+      mustSweep: process.platform !== "win32" && browsers.length > 0,
+      ...limits.reapDeps,
+      isRecordedBrowser: parentRecordCheck(browsers, limits.reapDeps?.isRecordedBrowser ?? isRecordedBrowser)
+    });
     const onMessage = (msg) => {
       if (isLaunchRequest(msg)) {
         if (settled)
@@ -35665,7 +35671,7 @@ function writeOutput(path, content) {
 // src/engine-config.ts
 import { createRequire } from "node:module";
 function engineVersion() {
-  if (true) return "1.1.0";
+  if (true) return "1.2.1";
   return createRequire(import.meta.url)("@danielsimonjr/sciengjs/package.json").version;
 }
 function bundledEngineConfig(moduleUrl) {
