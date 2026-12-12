@@ -18,6 +18,10 @@
 - A render job no longer starts a process listing to reap a browser that the server started (sciengjs 1.2.1). The server holds the process of each browser, so the reap kills the browser by its id. A loaded Windows host needed 3 s to 15 s for one listing, and the listing blocked the event loop of the server. The error `E_TIMEOUT` of the wait for the DevTools port file now gives more facts.
 - `\usepackage{fontenc}` and `\usepackage[OT1]{fontenc}` render (sciengjs 1.2.0). Before, TeX stopped with "File `fontenc.sty' not found".
 
+### Security
+
+- Lockfile refresh clears the high and critical advisories reported by `bun audit` (minimatch 11.0.4 to 11.0.8, glob 14.0.3 to 14.0.6). The refresh changes no dependency range.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added
