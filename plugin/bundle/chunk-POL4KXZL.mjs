@@ -20,8 +20,8 @@ var bundles_default = [
   {
     name: "core",
     file: "scieng-tex-core.sctb",
-    sha256: "20b7654bbf6da695eed7eef7895f3a59533f99e675cdb10e48f73d22ac47f43c",
-    bytes: 9383293
+    sha256: "2c5fa50ec02599dce699524ea9d1617cb60fa929124b5d00b2455d9440ff9420",
+    bytes: 9385399
   },
   {
     name: "diagrams",
@@ -58,6 +58,12 @@ var bundles_default = [
     file: "scieng-tex-color.sctb",
     sha256: "7424634c4b6e8e69a8226eea6477f6657a9ac4c13d826369d005709f997f79c1",
     bytes: 5406
+  },
+  {
+    name: "lmodern",
+    file: "scieng-tex-lmodern.sctb",
+    sha256: "35f7181d7166e55fc491345609ae0184933faf40c0fb24afa48bfb5b1ff912cb",
+    bytes: 7578899
   }
 ];
 

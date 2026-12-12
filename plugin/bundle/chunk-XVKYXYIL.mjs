@@ -3,7 +3,7 @@ import {
   describeThrown,
   readBrowserRecords,
   removeProfile
-} from "./chunk-AR67YSHY.mjs";
+} from "./chunk-AC2U55W2.mjs";
 import {
   sleep
 } from "./chunk-GV4YAMIC.mjs";
@@ -250,6 +250,7 @@ function messageOf(err) {
 }
 
 export {
+  isRecordedBrowser,
   groupHasLiveProcess,
   waitForGroupsGone,
   reapJob

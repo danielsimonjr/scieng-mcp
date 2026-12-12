@@ -2,9 +2,25 @@
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
+### Added
+
+- The `tikz` type renders `\usepackage[T1]{fontenc}`, the TS1 encoding and `\usepackage{lmodern}` (sciengjs 1.2.0). The first render of such a source downloads the bundle `lmodern` (7.6 MB) into the cache folder. Another font encoding still fails with `E_UNSUPPORTED`.
+
+### Changed
+
+- The dependency is `@danielsimonjr/sciengjs` `^1.2.1`.
+- The `/scieng-mcp:tikz` command lists `fontenc` and `lmodern` as supported packages. The command no longer says that only the OT1 encoding works.
+
+### Fixed
+
+- A render job no longer starts a process listing to reap a browser that the server started (sciengjs 1.2.1). The server holds the process of each browser, so the reap kills the browser by its id. A loaded Windows host needed 3 s to 15 s for one listing, and the listing blocked the event loop of the server. The error `E_TIMEOUT` of the wait for the DevTools port file now gives more facts.
+- `\usepackage{fontenc}` and `\usepackage[OT1]{fontenc}` render (sciengjs 1.2.0). Before, TeX stopped with "File `fontenc.sty' not found".
+
 ### Security
 
-- Lockfile refresh clears the high and critical advisories reported by `bun audit` (minimatch 11.0.4 to 11.0.8, glob 14.0.3 to 14.0.6). No dependency range and no source file changed.
+- Lockfile refresh clears the high and critical advisories reported by `bun audit` (minimatch 11.0.4 to 11.0.8, glob 14.0.3 to 14.0.6). The refresh changes no dependency range.
 
 ## [1.1.0] - 2026-12-07
 

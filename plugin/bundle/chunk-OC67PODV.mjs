@@ -1,21 +1,23 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
   groupHasLiveProcess,
+  isRecordedBrowser,
   reapJob,
   waitForGroupsGone
-} from "./chunk-6EFT5NS7.mjs";
+} from "./chunk-XVKYXYIL.mjs";
 import {
   forgetBrowser,
   hasProfileRoot,
   launchBrowser,
   makeOwnJobFolder,
   makeProfile,
+  parentRecordCheck,
   recordBrowser,
   removeProfile
-} from "./chunk-AR67YSHY.mjs";
+} from "./chunk-AC2U55W2.mjs";
 import {
   DEFAULT_PROFILE_REMOVE_MS
-} from "./chunk-KPDW6C6B.mjs";
+} from "./chunk-W5ES4LDK.mjs";
 import {
   MAX_DEVICE_PIXELS,
   MAX_SIDE
@@ -31,7 +33,7 @@ import {
 
 // node_modules/@danielsimonjr/sciengjs/dist/browser/render.js
 import { spawnSync } from "node:child_process";
-import { readFileSync, existsSync } from "node:fs";
+import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { basename, join } from "node:path";
 
 // node_modules/@danielsimonjr/sciengjs/dist/browser/cdp.js
@@ -342,8 +344,23 @@ function watchChild(child, browser) {
   });
   return state;
 }
-async function waitForBrowser(profile, state, deadline) {
+function portTimeoutMessage(wait) {
+  const file = wait.fileSeen ? `the port file existed${wait.readError === void 0 ? "" : ` (last read error ${wait.readError})`}` : "the port file never existed";
+  const entries = wait.entries.length === 0 ? "none" : wait.entries.slice(0, 20).join(", ");
+  return `the browser did not publish its DevTools port in time: the launch came ${(wait.launchMs / 1e3).toFixed(1)} s after the render start, the wait took ${(wait.waitedMs / 1e3).toFixed(1)} s, ${file}, the browser ${wait.running ? "is still running" : "has exited"}, and the profile holds: ${entries}`;
+}
+function profileEntries(profile) {
+  try {
+    return readdirSync(profile);
+  } catch (err) {
+    return [`(cannot read: ${err.code ?? "error"})`];
+  }
+}
+async function waitForBrowser(profile, state, deadline, launchMs) {
   const file = join(profile, PORT_FILE);
+  const started = Date.now();
+  let fileSeen = false;
+  let readError;
   for (; ; ) {
     if (state.error !== void 0) {
       throw new RenderError("E_STAGE_MISSING", `cannot start the browser at ${state.browser}: ${state.error.message}`);
@@ -352,6 +369,7 @@ async function waitForBrowser(profile, state, deadline) {
       throw new RenderError("E_STAGE_MISSING", `the browser exited with ${state.code ?? state.signal} before it published its DevTools port`);
     }
     if (existsSync(file)) {
+      fileSeen = true;
       try {
         const lines = readFileSync(file, "utf8").split(/\r?\n/);
         const port = Number(lines[0]);
@@ -359,12 +377,16 @@ async function waitForBrowser(profile, state, deadline) {
           return `ws://127.0.0.1:${port}${lines[1]}`;
         }
       } catch (err) {
-        if (!HELD_READ_CODES.has(err.code ?? ""))
+        readError = err.code ?? "";
+        if (!HELD_READ_CODES.has(readError))
           throw err;
       }
     }
     if (Date.now() >= deadline) {
-      throw new RenderError("E_TIMEOUT", "the browser did not publish its DevTools port in time");
+      const wait = { launchMs, waitedMs: Date.now() - started, fileSeen, running: !state.exited, entries: profileEntries(profile) };
+      if (readError !== void 0)
+        wait.readError = readError;
+      throw new RenderError("E_TIMEOUT", portTimeoutMessage(wait));
     }
     await sleep(POLL_MS);
   }
@@ -820,7 +842,7 @@ async function renderHtmlPage(req, deps = {}) {
     }
     state = watchChild(child, req.browser);
     const launched = Date.now();
-    const address = await waitForBrowser(profile, state, deadline);
+    const address = await waitForBrowser(profile, state, deadline, launched - (deadline - pageBudgetMs));
     const portMs = Date.now() - launched;
     const portSeconds = (portMs / 1e3).toFixed(1);
     const launch = state;
@@ -881,7 +903,10 @@ async function renderHtmlPage(req, deps = {}) {
   if (ownJob !== void 0) {
     const job = ownJob;
     await step(async () => {
-      const problems = await (deps.reapJob ?? reapJob)(job, profileRemoveMs, { mustSweep: !IS_WINDOWS });
+      const problems = await (deps.reapJob ?? reapJob)(job, profileRemoveMs, {
+        mustSweep: !IS_WINDOWS,
+        isRecordedBrowser: parentRecordCheck(started === void 0 ? [] : [started], isRecordedBrowser)
+      });
       if (problems.length > 0)
         throw new RenderError("E_INTERNAL", `cleanup of the job folder ${job} failed: ${problems.join("; ")}`);
     });

@@ -227,6 +227,14 @@ async function waitForExits(children, deadline) {
   })));
   return open.filter((child) => child.exitCode === null && child.signalCode === null).map((child) => child.pid);
 }
+function parentRecordCheck(children, fallback) {
+  return (record, folder) => {
+    const child = children.find((entry) => entry.pid === record.pid);
+    if (child === void 0)
+      return fallback(record, folder);
+    return child.exitCode === null && child.signalCode === null;
+  };
+}
 
 export {
   describeThrown,
@@ -244,5 +252,6 @@ export {
   isLaunchRequest,
   parentLauncher,
   serveLaunch,
-  waitForExits
+  waitForExits,
+  parentRecordCheck
 };
