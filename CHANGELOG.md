@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **CI runs repo-tools 2.15.0.** The pin was 2.8.0. Both documentation gates pass with the current version, and no report or count changes.
+
 ## [1.1.1] - 2026-12-12
 
 ### Added
