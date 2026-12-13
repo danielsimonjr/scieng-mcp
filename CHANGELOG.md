@@ -2,7 +2,16 @@
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-13
+
+### Changed
+
+- The dependency is `@danielsimonjr/sciengjs` `^1.2.2`.
 - **CI runs repo-tools 2.15.0.** The pin was 2.8.0. Both documentation gates pass with the current version, and no report or count changes.
+
+### Fixed
+
+- The browser stage works with Microsoft Edge as `SCIENG_BROWSER` on a host that sets the Windows variable `__COMPAT_LAYER` (sciengjs 1.2.2). Before, Edge started itself again outside the process tree of the server, and the render failed with `E_STAGE_MISSING` ("the browser exited with 0 before it published its DevTools port"). A browser tree and a job folder could stay after the render. The engine now passes no `__COMPAT_LAYER` variable to the browser, in any letter case.
 
 ## [1.1.1] - 2026-12-12
 

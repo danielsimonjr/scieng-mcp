@@ -26,7 +26,7 @@ import {
 } from "./chunk-AC2U55W2.mjs";
 import {
   loadConfig
-} from "./chunk-W5ES4LDK.mjs";
+} from "./chunk-XGWTATPC.mjs";
 import "./chunk-24YWW4HU.mjs";
 import {
   checkDelay,
@@ -35671,7 +35671,7 @@ function writeOutput(path, content) {
 // src/engine-config.ts
 import { createRequire } from "node:module";
 function engineVersion() {
-  if (true) return "1.2.1";
+  if (true) return "1.2.2";
   return createRequire(import.meta.url)("@danielsimonjr/sciengjs/package.json").version;
 }
 function bundledEngineConfig(moduleUrl) {
@@ -36748,7 +36748,7 @@ function makeHandlers() {
 }
 
 // src/index.ts
-var VERSION = true ? "1.1.1" : "0.0.0-dev";
+var VERSION = true ? "1.1.2" : "0.0.0-dev";
 var server = new Server(
   { name: "scieng-mcp", version: VERSION },
   { capabilities: { tools: {} } }

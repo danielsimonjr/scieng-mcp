@@ -17,7 +17,7 @@ import {
 } from "./chunk-AC2U55W2.mjs";
 import {
   DEFAULT_PROFILE_REMOVE_MS
-} from "./chunk-W5ES4LDK.mjs";
+} from "./chunk-XGWTATPC.mjs";
 import {
   MAX_DEVICE_PIXELS,
   MAX_SIDE
@@ -330,6 +330,7 @@ var FAVICON_URL = "http://sciengjs-page.invalid/favicon.ico";
 var PAGE_SHARE = 0.8;
 var POLL_MS = 100;
 var PORT_FILE = "DevToolsActivePort";
+var COMPAT_LAYER_VARIABLE = "__COMPAT_LAYER";
 var HELD_READ_CODES = /* @__PURE__ */ new Set(["EBUSY", "EPERM", "ENOENT"]);
 var IS_WINDOWS = process.platform === "win32";
 function watchChild(child, browser) {
@@ -797,7 +798,13 @@ async function stopBrowser(cdp, child, deadline) {
   return (await waitForGroupsGone([child.pid], end)).length === 0;
 }
 function browserEnv(profile, base = process.env) {
-  return { ...base, BREAKPAD_DUMP_LOCATION: join(profile, "Crashpad") };
+  const env = {};
+  for (const [name, value] of Object.entries(base)) {
+    if (name.toUpperCase() !== COMPAT_LAYER_VARIABLE)
+      env[name] = value;
+  }
+  env.BREAKPAD_DUMP_LOCATION = join(profile, "Crashpad");
+  return env;
 }
 async function renderHtmlPage(req, deps = {}) {
   const profileRemoveMs = req.profileRemoveMs ?? DEFAULT_PROFILE_REMOVE_MS;
