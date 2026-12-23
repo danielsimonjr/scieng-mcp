@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-23
+
+### Added
+
+- The plugin README has the section "Set the browser". It says where to set `SCIENG_BROWSER`, and how to check the result.
+
+### Changed
+
+- The plugin passes `SCIENG_BROWSER` to its server by name, so a value in the `env` block of `settings.json` reaches the server. An empty value means that no browser is set, as before.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

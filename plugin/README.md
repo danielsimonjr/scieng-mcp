@@ -36,6 +36,21 @@ Give each command a description or the path of a source file. Example:
 - `tikz`, `sysml` and `cad` run on your machine, with the sciengjs engine. A PDF file or a `cad` PNG needs `SCIENG_BROWSER`. The first `tikz` render downloads the TeX bundles from the release of the engine. The download sends no source.
 - `wavedrom`, `plot`, `circuit` and `playground` always run on your machine. A page loads its renderer from a CDN, with a pinned version and an integrity hash.
 
+## Set the browser
+
+Some renders need Chrome, Chromium or Edge. They are PDF files, WebP and JPEG images, PNG images of 3D models, and most Mermaid diagram types. The plugin does not search for a browser. Without one, these renders end with `E_STAGE_MISSING`.
+
+1. Open the settings file of Claude Code, `~/.claude/settings.json`.
+2. Add the full path of the browser to the `env` block:
+
+   ```json
+   { "env": { "SCIENG_BROWSER": "/usr/bin/google-chrome" } }
+   ```
+
+   On Windows, write the path with forward slashes. An example is `C:/Program Files/Google/Chrome/Application/chrome.exe`.
+3. Start a new session.
+4. Ask for the `capabilities` of the engine. A pair of the browser stage then has `"ready": true`.
+
 ## Output
 
 Files go to the `--out` folder, else the folder in `SCIENG_OUT_DIR`, else `./diagrams`. Each output keeps its source file next to it. A command never overwrites a file.

@@ -76,7 +76,7 @@ This report lists each source file that the map census finds, with a disposition
 | `test/render-latex.test.ts` | (root) | tests | test | 212 |
 | `test/render-lib.test.ts` | (root) | tests | test | 201 |
 | `test/render-mermaid.test.ts` | (root) | tests | test | 55 |
-| `test/repo-metadata.test.ts` | (root) | tests | test | 46 |
+| `test/repo-metadata.test.ts` | (root) | tests | test | 56 |
 | `test/skill-cdn.test.ts` | (root) | tests | test | 105 |
 | `test/tools.test.ts` | (root) | tests | test | 364 |
 

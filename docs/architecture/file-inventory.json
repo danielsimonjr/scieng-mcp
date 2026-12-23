@@ -250,7 +250,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 46
+      "loc": 56
     },
     {
       "file": "test/skill-cdn.test.ts",

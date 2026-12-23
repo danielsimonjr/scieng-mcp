@@ -44,3 +44,13 @@ test("the README has a License section that links LICENSE and names the third-pa
   assert.match(section, /plugin\/README\.md/);
   assert.match(section, /Third-party assets/);
 });
+
+test("the plugin passes SCIENG_BROWSER to its server, and the plugin README says where to set it", () => {
+  const servers = readJson("plugin/.mcp.json").mcpServers as Record<string, { env?: Record<string, string> }>;
+  // The empty default means that no browser is set. The engine reads an empty value as no value.
+  assert.equal(servers["scieng-mcp"]?.env?.SCIENG_BROWSER, "${SCIENG_BROWSER:-}");
+  const readme = readFileSync(join(ROOT, "plugin", "README.md"), "utf-8");
+  const section = readme.slice(readme.search(/^## Set the browser$/m)).split(/^## /m)[1] ?? "";
+  assert.match(section, /"SCIENG_BROWSER": "/);
+  assert.match(section, /settings\.json/);
+});

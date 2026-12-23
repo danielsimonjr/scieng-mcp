@@ -4,7 +4,7 @@
 
 # scieng-mcp - Dependency Graph
 
-**Version**: 1.2.0
+**Version**: 1.2.1
 
 This document provides a comprehensive dependency graph of all files, components, imports, functions, and variables in the codebase.
 
@@ -419,7 +419,7 @@ graph TD
 |----------|-------|
 | Total Source Files | 35 |
 | Subsystems | 4 |
-| Total Lines of Code | 5681 |
+| Total Lines of Code | 5691 |
 | Total Exports | 113 |
 | Total Re-exports | 0 |
 | Total Classes | 12 |
@@ -435,4 +435,4 @@ graph TD
 
 ---
 
-*Version*: 1.2.0
+*Version*: 1.2.1
