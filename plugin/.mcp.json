@@ -3,7 +3,8 @@
     "scieng-mcp": {
       "type": "stdio",
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/bundle/index.mjs"]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bundle/index.mjs"],
+      "env": { "SCIENG_BROWSER": "${SCIENG_BROWSER:-}" }
     }
   }
 }

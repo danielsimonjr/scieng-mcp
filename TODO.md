@@ -1,5 +1,6 @@
 # TODO
 
+- [x] Say where to set `SCIENG_BROWSER`, and pass it to the server by name. Done in 1.2.1.
 - [x] Engine 1.3.4: move the dependency `@danielsimonjr/sciengjs` from 1.2.2 to 1.3.4. The engine adds the input types of 1.3.0 and the lockout fix of 1.3.4. Rebuild the bundle and name each type in the skill. Ship the licence texts of the bundled packages. Bump the version to 1.2.0. Done in 1.2.0.
 - [ ] Add a `check` tool for the engine call `check`. The call returns the faults of a source as diagnostics, with no render.
 - [x] Engine 1.2.2: move the dependency `@danielsimonjr/sciengjs` from 1.2.1 to 1.2.2. The engine fix is the Edge browser stage on a host that sets `__COMPAT_LAYER` (sciengjs#184). Rebuild the bundle, bump the version to 1.1.2, and prove the bundle with one DOT render and one TikZ render. Done in 1.1.2.
