@@ -1,13 +1,19 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
-  stackOverflowError
-} from "./chunk-H343SDQN.mjs";
+  cappedDiagnostics,
+  cappedWarnings
+} from "./chunk-3RWKINJV.mjs";
 import {
-  describeThrown,
+  stackOverflowError
+} from "./chunk-M6UYHGQQ.mjs";
+import {
   parentLauncher,
   setBrowserLauncher,
   setProfileRoot
-} from "./chunk-AC2U55W2.mjs";
+} from "./chunk-FVSIYCRW.mjs";
+import {
+  describeThrown
+} from "./chunk-JOADKYUH.mjs";
 import "./chunk-GV4YAMIC.mjs";
 import {
   RENDER_ERROR_CODES,
@@ -51,12 +57,21 @@ var __rewriteRelativeImportExtension = function(path, preserveJsx) {
 };
 async function run(job2, wasm2) {
   try {
+    const call = job2.call === "check" ? "check" : "render";
     const mod = await import(__rewriteRelativeImportExtension(job2.moduleUrl));
-    if (typeof mod.render !== "function") {
-      throw new RenderError("E_INTERNAL", `backend module ${job2.moduleUrl} exports no render function`);
+    const run2 = mod[call];
+    if (typeof run2 !== "function") {
+      throw new RenderError("E_INTERNAL", `backend module ${job2.moduleUrl} exports no ${call} function`);
     }
-    const out = await mod.render(job2.request);
-    return { ok: true, bytes: out.bytes, warnings: out.warnings ?? [], backend: out.backend, assets: out.assets };
+    const out = await run2(job2.request);
+    return {
+      ok: true,
+      bytes: out.bytes,
+      warnings: cappedWarnings(out.warnings ?? []),
+      backend: out.backend,
+      assets: out.assets,
+      ...out.diagnostics === void 0 ? {} : { diagnostics: cappedDiagnostics(out.diagnostics) }
+    };
   } catch (err) {
     if (wasm2?.tripped()) {
       return { ok: false, code: "E_LIMIT", message: `render exceeded the WebAssembly memory limit of ${wasm2.limitMb} MB` };

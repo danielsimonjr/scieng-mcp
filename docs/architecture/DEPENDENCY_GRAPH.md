@@ -4,7 +4,7 @@
 
 # scieng-mcp - Dependency Graph
 
-**Version**: 1.1.2
+**Version**: 1.2.0
 
 This document provides a comprehensive dependency graph of all files, components, imports, functions, and variables in the codebase.
 
@@ -13,15 +13,14 @@ This document provides a comprehensive dependency graph of all files, components
 ## Table of Contents
 
 1. [Overview](#overview)
-2. [Package Dependencies](#package-dependencies)
-3. [Plugin/skills Dependencies](#plugin-skills-dependencies)
-4. [Smoke Dependencies](#smoke-dependencies)
-5. [Root Dependencies](#root-dependencies)
-6. [Entry Dependencies](#entry-dependencies)
-7. [Dependency Matrix](#dependency-matrix)
-8. [Circular Dependency Analysis](#circular-dependency-analysis)
-9. [Visual Dependency Graph](#visual-dependency-graph)
-10. [Summary Statistics](#summary-statistics)
+2. [Plugin/skills Dependencies](#plugin-skills-dependencies)
+3. [Smoke Dependencies](#smoke-dependencies)
+4. [Root Dependencies](#root-dependencies)
+5. [Entry Dependencies](#entry-dependencies)
+6. [Dependency Matrix](#dependency-matrix)
+7. [Circular Dependency Analysis](#circular-dependency-analysis)
+8. [Visual Dependency Graph](#visual-dependency-graph)
+9. [Summary Statistics](#summary-statistics)
 
 ---
 
@@ -420,7 +419,7 @@ graph TD
 |----------|-------|
 | Total Source Files | 35 |
 | Subsystems | 4 |
-| Total Lines of Code | 5594 |
+| Total Lines of Code | 5681 |
 | Total Exports | 113 |
 | Total Re-exports | 0 |
 | Total Classes | 12 |
@@ -436,4 +435,4 @@ graph TD
 
 ---
 
-*Version*: 1.1.2
+*Version*: 1.2.0

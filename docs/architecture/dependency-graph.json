@@ -661,6 +661,7 @@
       },
       "test/plugin-content.test.ts": {
         "externalDependencies": [
+          "@danielsimonjr/sciengjs",
           "@modelcontextprotocol/server"
         ],
         "nodeDependencies": [
@@ -878,7 +879,7 @@
     "totalTypeScriptFiles": 35,
     "totalSourceFiles": 35,
     "totalModules": 3,
-    "totalLinesOfCode": 5594,
+    "totalLinesOfCode": 5681,
     "totalExports": 113,
     "entryRoots": 1,
     "reachableFiles": 12,

@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- The `render` tool draws the input types that sciengjs 1.3.0 added. Processes and decisions: `bpmn`, `cmmn`, `dmn`, `scxml`. Models and drawings: `modelica`, `dxf`. Meshes: `stl`, `glb`, `obj`, `3mf`, `usda`, `usdz`. Chemistry: `smiles`, `mol`, `sdf`, `xyz`, `pdb`, `cif`. Measurements: `csv`, `tsv`, `jcamp`, `touchstone`, `fits`, `cdf`. Signals: `wavedrom`, `vcd`. Maps: `geojson`, `wkt`, `gpx`. Networks and trees: `graphml`, `gexf`, `newick`. Documents: `markdown`, `ipynb`, `mathml`.
+- The `render` tool gives the new output formats of the engine: `json`, `webp`, `jpeg`, `mathml`, `usda` and `usdz`. The `capabilities` tool lists the formats of each type.
+- The `scieng` skill has a table of the input types. A test fails when the engine has a type that the skill does not name.
+- The bundle ships `THIRD_PARTY_LICENSES.txt`, with the licence text of each npm package whose code it holds. The build stops when a package has no licence text.
+
+### Changed
+
+- The dependency is `@danielsimonjr/sciengjs` `^1.3.4`. The DOT engine is Graphviz 16.1.3, and the solid engine is `manifold-3d` 4.0.0.
+- The description of the `render` tool takes the list of binary input types from the engine. Before, it named STEP, IGES and BREP only.
+
+### Fixed
+
+- A render that uses the browser on Windows makes no failed logon (sciengjs 1.3.4). Before, about ten renders in ten minutes could lock the Windows account of the user. Users who render with a browser on Windows should update.
+- The asset table of `plugin/README.md` gives the versions of `@viz-js/viz` and `manifold-3d` that the bundle holds. A test compares each version with the installed package.
+- The TikZ test of the bundle no longer waits 300 s for a stalled download. Each attempt has a limit of 60 s, and the test tries three times.
+
 ## [1.1.2] - 2026-12-13
 
 ### Changed

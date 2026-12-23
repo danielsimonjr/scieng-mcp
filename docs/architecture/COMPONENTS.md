@@ -149,7 +149,7 @@ export interface AnyRenderResult { path: string; bytes: number; mime: string; ba
 export async function renderAny(type, format, source, output, options?): Promise<AnyRenderResult>;
 ```
 
-Behaviour: calls the engine `render`. The pair decides the output. The `render` handler reads a binary input type (`BINARY_INPUT_TYPES` of the engine: `step`, `iges`, `brep`) from `input_path` as bytes, and refuses inline `source`. An unsupported pair rejects with `E_UNSUPPORTED`. The error passes through unchanged.
+Behaviour: calls the engine `render`. The pair decides the output. The `render` handler reads a binary input type from `input_path` as bytes, and refuses inline `source`. The list is `BINARY_INPUT_TYPES` of the engine: `step`, `iges`, `brep`, `stl`, `glb`, `3mf`, `usdz`, `fits` and `cdf`. An unsupported pair rejects with `E_UNSUPPORTED`. The error passes through unchanged.
 
 Imports: `@danielsimonjr/sciengjs`, `src/render-lib.ts`, `src/engine-config.ts`.
 

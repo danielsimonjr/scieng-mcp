@@ -7,31 +7,57 @@ import {
 import {
   OPTION_TABLE,
   checkOptions
-} from "./chunk-3W6A7DA5.mjs";
+} from "./chunk-DW5PAEF6.mjs";
+import "./chunk-KHJ5Y226.mjs";
+import "./chunk-PAU3QJ4L.mjs";
+import "./chunk-I6ZQJZNG.mjs";
+import "./chunk-ONTQKR6T.mjs";
+import "./chunk-A6TTJBHP.mjs";
 import {
   BROWSER_HEADERS,
   NATIVE_HEADERS
 } from "./chunk-MSMYPKLX.mjs";
+import "./chunk-CW455UDL.mjs";
+import {
+  MAX_WARNING_CODE_POINTS,
+  cappedWarnings,
+  returnedError,
+  returnedText,
+  warningDiagnostic,
+  withAddedWarnings
+} from "./chunk-3RWKINJV.mjs";
+import "./chunk-SJ36Y2OS.mjs";
+import "./chunk-M6UYHGQQ.mjs";
 import {
   isRecordedBrowser,
   reapJob
-} from "./chunk-XVKYXYIL.mjs";
+} from "./chunk-TZ3H5FX7.mjs";
 import {
   JOB_PREFIX,
-  describeThrown,
   isLaunchRequest,
   parentRecordCheck,
   serveLaunch,
   waitForExits
-} from "./chunk-AC2U55W2.mjs";
+} from "./chunk-FVSIYCRW.mjs";
+import {
+  describeThrown
+} from "./chunk-JOADKYUH.mjs";
 import {
   loadConfig
-} from "./chunk-XGWTATPC.mjs";
-import "./chunk-24YWW4HU.mjs";
+} from "./chunk-NLA5H3K4.mjs";
+import "./chunk-PKXHKCPH.mjs";
+import "./chunk-WFPHQFV4.mjs";
 import {
   checkDelay,
   startTimer
 } from "./chunk-GV4YAMIC.mjs";
+import "./chunk-IOXKHPU7.mjs";
+import "./chunk-M7ZXHFE6.mjs";
+import "./chunk-ZUYNBD2C.mjs";
+import "./chunk-HS5GHDOQ.mjs";
+import "./chunk-BM4YN4FG.mjs";
+import "./chunk-3HL2AKFT.mjs";
+import "./chunk-RMJ3GGDT.mjs";
 import {
   RENDER_ERROR_CODES,
   RenderError,
@@ -35150,6 +35176,7 @@ function toError(value) {
 
 // node_modules/@danielsimonjr/sciengjs/dist/pairs.js
 var MERMAID_NOTE = "types other than class, state and sequence need the browser stage";
+var MERMAID_JSON_NOTE = "class, state and sequence diagrams only; each other type rejects with E_UNSUPPORTED";
 var TEX_NOTE = "the TeX bundles load on first use from texBundleUrl or cacheDir; a download needs allowNetwork tex-bundles";
 function mermaidRoutes(nativeStage) {
   return [
@@ -35160,44 +35187,313 @@ function mermaidRoutes(nativeStage) {
 var PAIRS = [
   { type: "dot", format: "svg", stage: "graph" },
   { type: "dot", format: "png", stage: "graph" },
+  { type: "dot", format: "webp", stage: "browser" },
+  { type: "dot", format: "jpeg", stage: "browser" },
   { type: "dot", format: "pdf", stage: "browser" },
+  { type: "dot", format: "json", stage: "graph" },
   { type: "mermaid", format: "svg", stage: "graph", note: MERMAID_NOTE, routes: mermaidRoutes("graph") },
   { type: "mermaid", format: "png", stage: "graph", note: MERMAID_NOTE, routes: mermaidRoutes("graph") },
+  { type: "mermaid", format: "webp", stage: "browser", routes: mermaidRoutes("browser") },
+  { type: "mermaid", format: "jpeg", stage: "browser", routes: mermaidRoutes("browser") },
   { type: "mermaid", format: "pdf", stage: "browser", routes: mermaidRoutes("browser") },
+  { type: "mermaid", format: "json", stage: "graph", note: MERMAID_JSON_NOTE },
   { type: "math", format: "svg", stage: "math" },
   { type: "math", format: "png", stage: "math" },
+  { type: "math", format: "webp", stage: "browser" },
+  { type: "math", format: "jpeg", stage: "browser" },
   { type: "math", format: "pdf", stage: "browser" },
+  { type: "math", format: "mathml", stage: "math" },
   { type: "tikz", format: "svg", stage: "tex", note: TEX_NOTE },
   { type: "tikz", format: "png", stage: "tex", note: TEX_NOTE },
+  { type: "tikz", format: "webp", stage: "browser", note: TEX_NOTE },
+  { type: "tikz", format: "jpeg", stage: "browser", note: TEX_NOTE },
   { type: "tikz", format: "pdf", stage: "browser", note: TEX_NOTE },
   { type: "plot", format: "svg", stage: "plot" },
   { type: "plot", format: "png", stage: "plot" },
+  { type: "plot", format: "webp", stage: "browser" },
+  { type: "plot", format: "jpeg", stage: "browser" },
   { type: "plot", format: "pdf", stage: "browser" },
   { type: "plot", format: "html", stage: "plot" },
+  { type: "plot", format: "json", stage: "plot" },
+  { type: "csv", format: "svg", stage: "plot" },
+  { type: "csv", format: "png", stage: "plot" },
+  { type: "csv", format: "webp", stage: "browser" },
+  { type: "csv", format: "jpeg", stage: "browser" },
+  { type: "csv", format: "pdf", stage: "browser" },
+  { type: "csv", format: "html", stage: "plot" },
+  { type: "csv", format: "json", stage: "plot" },
+  { type: "tsv", format: "svg", stage: "plot" },
+  { type: "tsv", format: "png", stage: "plot" },
+  { type: "tsv", format: "webp", stage: "browser" },
+  { type: "tsv", format: "jpeg", stage: "browser" },
+  { type: "tsv", format: "pdf", stage: "browser" },
+  { type: "tsv", format: "html", stage: "plot" },
+  { type: "tsv", format: "json", stage: "plot" },
+  { type: "jcamp", format: "svg", stage: "plot" },
+  { type: "jcamp", format: "png", stage: "plot" },
+  { type: "jcamp", format: "webp", stage: "browser" },
+  { type: "jcamp", format: "jpeg", stage: "browser" },
+  { type: "jcamp", format: "pdf", stage: "browser" },
+  { type: "jcamp", format: "html", stage: "plot" },
+  { type: "jcamp", format: "json", stage: "plot" },
+  { type: "smiles", format: "svg", stage: "chem" },
+  { type: "smiles", format: "png", stage: "chem" },
+  { type: "smiles", format: "webp", stage: "browser" },
+  { type: "smiles", format: "jpeg", stage: "browser" },
+  { type: "smiles", format: "pdf", stage: "browser" },
+  { type: "mol", format: "svg", stage: "chem" },
+  { type: "mol", format: "png", stage: "chem" },
+  { type: "mol", format: "webp", stage: "browser" },
+  { type: "mol", format: "jpeg", stage: "browser" },
+  { type: "mol", format: "pdf", stage: "browser" },
+  { type: "sdf", format: "svg", stage: "chem" },
+  { type: "sdf", format: "png", stage: "chem" },
+  { type: "sdf", format: "webp", stage: "browser" },
+  { type: "sdf", format: "jpeg", stage: "browser" },
+  { type: "sdf", format: "pdf", stage: "browser" },
+  { type: "sdf", format: "json", stage: "chem" },
   { type: "sysml", format: "svg", stage: "graph" },
   { type: "sysml", format: "png", stage: "graph" },
+  { type: "sysml", format: "webp", stage: "browser" },
+  { type: "sysml", format: "jpeg", stage: "browser" },
   { type: "sysml", format: "pdf", stage: "browser" },
+  { type: "sysml", format: "json", stage: "graph" },
+  { type: "wavedrom", format: "svg", stage: "wavedrom" },
+  { type: "wavedrom", format: "png", stage: "wavedrom" },
+  { type: "wavedrom", format: "webp", stage: "browser" },
+  { type: "wavedrom", format: "jpeg", stage: "browser" },
+  { type: "wavedrom", format: "pdf", stage: "browser" },
+  { type: "vcd", format: "svg", stage: "wavedrom" },
+  { type: "vcd", format: "png", stage: "wavedrom" },
+  { type: "vcd", format: "webp", stage: "browser" },
+  { type: "vcd", format: "jpeg", stage: "browser" },
+  { type: "vcd", format: "pdf", stage: "browser" },
+  { type: "vcd", format: "json", stage: "wavedrom" },
+  { type: "bpmn", format: "svg", stage: "graph" },
+  { type: "bpmn", format: "png", stage: "graph" },
+  { type: "bpmn", format: "webp", stage: "browser" },
+  { type: "bpmn", format: "jpeg", stage: "browser" },
+  { type: "bpmn", format: "pdf", stage: "browser" },
+  { type: "scxml", format: "svg", stage: "graph" },
+  { type: "scxml", format: "png", stage: "graph" },
+  { type: "scxml", format: "webp", stage: "browser" },
+  { type: "scxml", format: "jpeg", stage: "browser" },
+  { type: "scxml", format: "pdf", stage: "browser" },
+  { type: "scxml", format: "json", stage: "graph" },
+  { type: "cmmn", format: "svg", stage: "graph" },
+  { type: "cmmn", format: "png", stage: "graph" },
+  { type: "cmmn", format: "webp", stage: "browser" },
+  { type: "cmmn", format: "jpeg", stage: "browser" },
+  { type: "cmmn", format: "pdf", stage: "browser" },
+  { type: "cmmn", format: "json", stage: "graph" },
+  { type: "modelica", format: "svg", stage: "graph" },
+  { type: "modelica", format: "png", stage: "graph" },
+  { type: "modelica", format: "webp", stage: "browser" },
+  { type: "modelica", format: "jpeg", stage: "browser" },
+  { type: "modelica", format: "pdf", stage: "browser" },
+  { type: "modelica", format: "json", stage: "graph" },
+  { type: "touchstone", format: "svg", stage: "plot" },
+  { type: "touchstone", format: "png", stage: "plot" },
+  { type: "touchstone", format: "webp", stage: "browser" },
+  { type: "touchstone", format: "jpeg", stage: "browser" },
+  { type: "touchstone", format: "pdf", stage: "browser" },
+  { type: "touchstone", format: "html", stage: "plot" },
+  { type: "touchstone", format: "json", stage: "plot" },
+  { type: "newick", format: "svg", stage: "newick" },
+  { type: "newick", format: "png", stage: "newick" },
+  { type: "newick", format: "webp", stage: "browser" },
+  { type: "newick", format: "jpeg", stage: "browser" },
+  { type: "newick", format: "pdf", stage: "browser" },
+  { type: "newick", format: "json", stage: "newick" },
+  { type: "dmn", format: "svg", stage: "graph" },
+  { type: "dmn", format: "png", stage: "graph" },
+  { type: "dmn", format: "webp", stage: "browser" },
+  { type: "dmn", format: "jpeg", stage: "browser" },
+  { type: "dmn", format: "pdf", stage: "browser" },
+  { type: "dmn", format: "json", stage: "dmn" },
+  { type: "dmn", format: "md", stage: "dmn" },
+  { type: "mathml", format: "svg", stage: "math" },
+  { type: "mathml", format: "png", stage: "math" },
+  { type: "mathml", format: "webp", stage: "browser" },
+  { type: "mathml", format: "jpeg", stage: "browser" },
+  { type: "mathml", format: "pdf", stage: "browser" },
+  { type: "graphml", format: "svg", stage: "graph" },
+  { type: "graphml", format: "png", stage: "graph" },
+  { type: "graphml", format: "webp", stage: "browser" },
+  { type: "graphml", format: "jpeg", stage: "browser" },
+  { type: "graphml", format: "pdf", stage: "browser" },
+  { type: "graphml", format: "json", stage: "graph" },
+  { type: "gexf", format: "svg", stage: "graph" },
+  { type: "gexf", format: "png", stage: "graph" },
+  { type: "gexf", format: "webp", stage: "browser" },
+  { type: "gexf", format: "jpeg", stage: "browser" },
+  { type: "gexf", format: "pdf", stage: "browser" },
+  { type: "gexf", format: "json", stage: "graph" },
+  { type: "geojson", format: "svg", stage: "geojson" },
+  { type: "geojson", format: "png", stage: "geojson" },
+  { type: "geojson", format: "webp", stage: "browser" },
+  { type: "geojson", format: "jpeg", stage: "browser" },
+  { type: "geojson", format: "pdf", stage: "browser" },
+  { type: "geojson", format: "json", stage: "geojson" },
+  { type: "wkt", format: "svg", stage: "geojson" },
+  { type: "wkt", format: "png", stage: "geojson" },
+  { type: "wkt", format: "webp", stage: "browser" },
+  { type: "wkt", format: "jpeg", stage: "browser" },
+  { type: "wkt", format: "pdf", stage: "browser" },
+  { type: "wkt", format: "json", stage: "geojson" },
+  { type: "gpx", format: "svg", stage: "geojson" },
+  { type: "gpx", format: "png", stage: "geojson" },
+  { type: "gpx", format: "webp", stage: "browser" },
+  { type: "gpx", format: "jpeg", stage: "browser" },
+  { type: "gpx", format: "pdf", stage: "browser" },
+  { type: "gpx", format: "json", stage: "geojson" },
+  { type: "dxf", format: "svg", stage: "dxf" },
+  { type: "dxf", format: "png", stage: "dxf" },
+  { type: "dxf", format: "webp", stage: "browser" },
+  { type: "dxf", format: "jpeg", stage: "browser" },
+  { type: "dxf", format: "pdf", stage: "browser" },
+  { type: "dxf", format: "json", stage: "dxf" },
   { type: "step", format: "html", stage: "mesh" },
   { type: "step", format: "png", stage: "browser" },
+  { type: "step", format: "webp", stage: "browser" },
+  { type: "step", format: "jpeg", stage: "browser" },
   { type: "step", format: "glb", stage: "mesh" },
+  { type: "step", format: "usda", stage: "mesh" },
+  { type: "step", format: "usdz", stage: "mesh" },
   { type: "step", format: "dxf", stage: "mesh" },
+  { type: "step", format: "svg", stage: "mesh" },
+  { type: "step", format: "pdf", stage: "browser" },
   { type: "iges", format: "html", stage: "mesh" },
   { type: "iges", format: "png", stage: "browser" },
+  { type: "iges", format: "webp", stage: "browser" },
+  { type: "iges", format: "jpeg", stage: "browser" },
   { type: "iges", format: "glb", stage: "mesh" },
+  { type: "iges", format: "usda", stage: "mesh" },
+  { type: "iges", format: "usdz", stage: "mesh" },
   { type: "iges", format: "dxf", stage: "mesh" },
+  { type: "iges", format: "svg", stage: "mesh" },
+  { type: "iges", format: "pdf", stage: "browser" },
   { type: "brep", format: "html", stage: "mesh" },
   { type: "brep", format: "png", stage: "browser" },
+  { type: "brep", format: "webp", stage: "browser" },
+  { type: "brep", format: "jpeg", stage: "browser" },
   { type: "brep", format: "glb", stage: "mesh" },
+  { type: "brep", format: "usda", stage: "mesh" },
+  { type: "brep", format: "usdz", stage: "mesh" },
   { type: "brep", format: "dxf", stage: "mesh" },
+  { type: "brep", format: "svg", stage: "mesh" },
+  { type: "brep", format: "pdf", stage: "browser" },
+  { type: "stl", format: "html", stage: "mesh" },
+  { type: "stl", format: "png", stage: "browser" },
+  { type: "stl", format: "webp", stage: "browser" },
+  { type: "stl", format: "jpeg", stage: "browser" },
+  { type: "stl", format: "glb", stage: "mesh" },
+  { type: "stl", format: "usda", stage: "mesh" },
+  { type: "stl", format: "usdz", stage: "mesh" },
+  { type: "stl", format: "dxf", stage: "mesh" },
+  { type: "glb", format: "html", stage: "mesh" },
+  { type: "glb", format: "png", stage: "browser" },
+  { type: "glb", format: "webp", stage: "browser" },
+  { type: "glb", format: "jpeg", stage: "browser" },
+  { type: "glb", format: "stl", stage: "mesh" },
+  { type: "glb", format: "usda", stage: "mesh" },
+  { type: "glb", format: "usdz", stage: "mesh" },
+  { type: "glb", format: "dxf", stage: "mesh" },
+  { type: "usda", format: "html", stage: "mesh" },
+  { type: "usda", format: "png", stage: "browser" },
+  { type: "usda", format: "webp", stage: "browser" },
+  { type: "usda", format: "jpeg", stage: "browser" },
+  { type: "usda", format: "glb", stage: "mesh" },
+  { type: "usda", format: "stl", stage: "mesh" },
+  { type: "usda", format: "usdz", stage: "mesh" },
+  { type: "usda", format: "dxf", stage: "mesh" },
+  { type: "usda", format: "svg", stage: "mesh" },
+  { type: "usda", format: "pdf", stage: "browser" },
+  { type: "usdz", format: "html", stage: "mesh" },
+  { type: "usdz", format: "png", stage: "browser" },
+  { type: "usdz", format: "webp", stage: "browser" },
+  { type: "usdz", format: "jpeg", stage: "browser" },
+  { type: "usdz", format: "glb", stage: "mesh" },
+  { type: "usdz", format: "stl", stage: "mesh" },
+  { type: "usdz", format: "usda", stage: "mesh" },
+  { type: "usdz", format: "dxf", stage: "mesh" },
+  { type: "usdz", format: "svg", stage: "mesh" },
+  { type: "usdz", format: "pdf", stage: "browser" },
+  { type: "stl", format: "svg", stage: "mesh" },
+  { type: "stl", format: "pdf", stage: "browser" },
+  { type: "glb", format: "svg", stage: "mesh" },
+  { type: "glb", format: "pdf", stage: "browser" },
+  { type: "obj", format: "html", stage: "mesh" },
+  { type: "obj", format: "png", stage: "browser" },
+  { type: "obj", format: "webp", stage: "browser" },
+  { type: "obj", format: "jpeg", stage: "browser" },
+  { type: "obj", format: "glb", stage: "mesh" },
+  { type: "obj", format: "stl", stage: "mesh" },
+  { type: "obj", format: "usda", stage: "mesh" },
+  { type: "obj", format: "usdz", stage: "mesh" },
+  { type: "obj", format: "dxf", stage: "mesh" },
+  { type: "obj", format: "svg", stage: "mesh" },
+  { type: "obj", format: "pdf", stage: "browser" },
+  { type: "3mf", format: "html", stage: "mesh" },
+  { type: "3mf", format: "png", stage: "browser" },
+  { type: "3mf", format: "webp", stage: "browser" },
+  { type: "3mf", format: "jpeg", stage: "browser" },
+  { type: "3mf", format: "glb", stage: "mesh" },
+  { type: "3mf", format: "stl", stage: "mesh" },
+  { type: "3mf", format: "usda", stage: "mesh" },
+  { type: "3mf", format: "usdz", stage: "mesh" },
+  { type: "3mf", format: "dxf", stage: "mesh" },
+  { type: "3mf", format: "svg", stage: "mesh" },
+  { type: "3mf", format: "pdf", stage: "browser" },
+  { type: "fits", format: "png", stage: "fits" },
+  { type: "fits", format: "webp", stage: "browser" },
+  { type: "fits", format: "jpeg", stage: "browser" },
+  { type: "fits", format: "json", stage: "fits" },
+  { type: "fits", format: "svg", stage: "plot" },
+  { type: "fits", format: "pdf", stage: "browser" },
+  { type: "fits", format: "html", stage: "plot" },
+  { type: "cdf", format: "svg", stage: "plot" },
+  { type: "cdf", format: "png", stage: "plot" },
+  { type: "cdf", format: "webp", stage: "browser" },
+  { type: "cdf", format: "jpeg", stage: "browser" },
+  { type: "cdf", format: "pdf", stage: "browser" },
+  { type: "cdf", format: "html", stage: "plot" },
+  { type: "cdf", format: "json", stage: "cdf" },
   { type: "cad", format: "html", stage: "mesh" },
   { type: "cad", format: "png", stage: "browser" },
+  { type: "cad", format: "webp", stage: "browser" },
+  { type: "cad", format: "jpeg", stage: "browser" },
   { type: "cad", format: "glb", stage: "mesh" },
   { type: "cad", format: "stl", stage: "mesh" },
   { type: "cad", format: "3mf", stage: "mesh" },
+  { type: "cad", format: "usda", stage: "mesh" },
+  { type: "cad", format: "usdz", stage: "mesh" },
   { type: "cad", format: "dxf", stage: "mesh" },
   { type: "cad", format: "md", stage: "mesh" },
+  { type: "cad", format: "svg", stage: "mesh" },
   { type: "cad", format: "pdf", stage: "browser" },
+  { type: "cad", format: "json", stage: "mesh" },
+  { type: "xyz", format: "html", stage: "mesh" },
+  { type: "xyz", format: "png", stage: "browser" },
+  { type: "xyz", format: "webp", stage: "browser" },
+  { type: "xyz", format: "jpeg", stage: "browser" },
+  { type: "xyz", format: "glb", stage: "mesh" },
+  { type: "pdb", format: "html", stage: "mesh" },
+  { type: "pdb", format: "png", stage: "browser" },
+  { type: "pdb", format: "webp", stage: "browser" },
+  { type: "pdb", format: "jpeg", stage: "browser" },
+  { type: "pdb", format: "glb", stage: "mesh" },
+  { type: "cif", format: "html", stage: "mesh" },
+  { type: "cif", format: "png", stage: "browser" },
+  { type: "cif", format: "webp", stage: "browser" },
+  { type: "cif", format: "jpeg", stage: "browser" },
+  { type: "cif", format: "glb", stage: "mesh" },
+  { type: "xyz", format: "json", stage: "mesh" },
+  { type: "pdb", format: "json", stage: "mesh" },
+  { type: "cif", format: "json", stage: "mesh" },
   { type: "html", format: "png", stage: "browser" },
+  { type: "html", format: "webp", stage: "browser" },
+  { type: "html", format: "jpeg", stage: "browser" },
   { type: "html", format: "pdf", stage: "browser" },
   {
     type: "html",
@@ -35207,7 +35503,12 @@ var PAIRS = [
       { route: "native", stage: "html" },
       { route: "browser", stage: "browser", option: { name: "browser", value: true } }
     ]
-  }
+  },
+  { type: "markdown", format: "html", stage: "markdown" },
+  { type: "markdown", format: "pdf", stage: "browser" },
+  { type: "ipynb", format: "html", stage: "markdown" },
+  { type: "ipynb", format: "pdf", stage: "browser" },
+  { type: "ipynb", format: "md", stage: "markdown" }
 ];
 function findPair(type, format) {
   return PAIRS.find((p) => p.type === type && p.format === format);
@@ -35226,6 +35527,7 @@ async function texPreload(settings, source) {
   return texCoreFiles(settings);
 }
 var texServe = (settings) => serveBundles(settings);
+var CHECK_MODULE_URL = backendUrl("check/backend");
 var DEFAULT_REGISTRY = {
   "dot:svg": { backend: "graph/viz", moduleUrl: backendUrl("graph/backend-svg") },
   "dot:png": { backend: "graph/viz+raster/resvg", moduleUrl: backendUrl("graph/backend-png") },
@@ -35236,6 +35538,27 @@ var DEFAULT_REGISTRY = {
   "plot:png": { backend: "plot/svg+raster/resvg", moduleUrl: backendUrl("plot/backend-png") },
   "plot:pdf": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("plot/backend-pdf") },
   "plot:html": { backend: "plot/plotly", moduleUrl: backendUrl("plot/backend-html") },
+  "csv:svg": { backend: "plot/svg", moduleUrl: backendUrl("plot/backend-svg") },
+  "csv:png": { backend: "plot/svg+raster/resvg", moduleUrl: backendUrl("plot/backend-png") },
+  "csv:pdf": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("plot/backend-pdf") },
+  "csv:html": { backend: "plot/plotly", moduleUrl: backendUrl("plot/backend-html") },
+  "tsv:svg": { backend: "plot/svg", moduleUrl: backendUrl("plot/backend-svg") },
+  "tsv:png": { backend: "plot/svg+raster/resvg", moduleUrl: backendUrl("plot/backend-png") },
+  "tsv:pdf": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("plot/backend-pdf") },
+  "tsv:html": { backend: "plot/plotly", moduleUrl: backendUrl("plot/backend-html") },
+  "jcamp:svg": { backend: "plot/svg", moduleUrl: backendUrl("plot/backend-svg") },
+  "jcamp:png": { backend: "plot/svg+raster/resvg", moduleUrl: backendUrl("plot/backend-png") },
+  "jcamp:pdf": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("plot/backend-pdf") },
+  "jcamp:html": { backend: "plot/plotly", moduleUrl: backendUrl("plot/backend-html") },
+  "smiles:svg": { backend: "chem/openchemlib", moduleUrl: backendUrl("chem/backend-svg") },
+  "smiles:png": { backend: "chem/openchemlib+raster/resvg", moduleUrl: backendUrl("chem/backend-png") },
+  "smiles:pdf": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("chem/backend-pdf") },
+  "mol:svg": { backend: "chem/openchemlib", moduleUrl: backendUrl("chem/backend-svg") },
+  "mol:png": { backend: "chem/openchemlib+raster/resvg", moduleUrl: backendUrl("chem/backend-png") },
+  "mol:pdf": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("chem/backend-pdf") },
+  "sdf:svg": { backend: "chem/openchemlib", moduleUrl: backendUrl("chem/backend-svg") },
+  "sdf:png": { backend: "chem/openchemlib+raster/resvg", moduleUrl: backendUrl("chem/backend-png") },
+  "sdf:pdf": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("chem/backend-pdf") },
   "mermaid:svg": { backend: "mermaid/native", moduleUrl: backendUrl("mermaid/backend-svg") },
   "mermaid:png": { backend: "mermaid/native+raster/resvg", moduleUrl: backendUrl("mermaid/backend-png") },
   "dot:pdf": { backend: "graph/viz+browser/chromium", moduleUrl: backendUrl("graph/backend-pdf") },
@@ -35249,29 +35572,343 @@ var DEFAULT_REGISTRY = {
   "step:html": { backend: "mesh/occt+viewer", moduleUrl: backendUrl("mesh/backend-html") },
   "iges:html": { backend: "mesh/occt+viewer", moduleUrl: backendUrl("mesh/backend-html") },
   "brep:html": { backend: "mesh/occt+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "step:usda": { backend: "mesh/occt+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "step:usdz": { backend: "mesh/occt+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
   "step:dxf": { backend: "mesh/occt+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "iges:usda": { backend: "mesh/occt+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "iges:usdz": { backend: "mesh/occt+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
   "iges:dxf": { backend: "mesh/occt+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "brep:usda": { backend: "mesh/occt+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "brep:usdz": { backend: "mesh/occt+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
   "brep:dxf": { backend: "mesh/occt+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
   "step:png": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
   "iges:png": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
   "brep:png": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "step:svg": { backend: "mesh/occt+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "iges:svg": { backend: "mesh/occt+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "brep:svg": { backend: "mesh/occt+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "step:pdf": { backend: "mesh/occt+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "iges:pdf": { backend: "mesh/occt+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "brep:pdf": { backend: "mesh/occt+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "stl:glb": { backend: "mesh/stl+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "stl:html": { backend: "mesh/stl+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "stl:usda": { backend: "mesh/stl+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "stl:usdz": { backend: "mesh/stl+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
+  "stl:dxf": { backend: "mesh/stl+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "stl:png": { backend: "mesh/stl+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "glb:stl": { backend: "mesh/gltf+stl", moduleUrl: backendUrl("mesh/backend-stl") },
+  "glb:html": { backend: "mesh/gltf+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "glb:usda": { backend: "mesh/gltf+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "glb:usdz": { backend: "mesh/gltf+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
+  "glb:dxf": { backend: "mesh/gltf+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "glb:png": { backend: "mesh/gltf+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "usda:glb": { backend: "mesh/usda+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "usda:stl": { backend: "mesh/usda+stl", moduleUrl: backendUrl("mesh/backend-stl") },
+  "usda:html": { backend: "mesh/usda+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "usda:usdz": { backend: "mesh/usda+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
+  "usda:dxf": { backend: "mesh/usda+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "usda:png": { backend: "mesh/usda+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "usda:svg": { backend: "mesh/usda+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "usda:pdf": { backend: "mesh/usda+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "usdz:glb": { backend: "mesh/usdz+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "usdz:stl": { backend: "mesh/usdz+stl", moduleUrl: backendUrl("mesh/backend-stl") },
+  "usdz:html": { backend: "mesh/usdz+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "usdz:usda": { backend: "mesh/usdz+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "usdz:dxf": { backend: "mesh/usdz+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "usdz:png": { backend: "mesh/usdz+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "usdz:svg": { backend: "mesh/usdz+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "usdz:pdf": { backend: "mesh/usdz+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "stl:svg": { backend: "mesh/stl+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "stl:pdf": { backend: "mesh/stl+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "glb:svg": { backend: "mesh/gltf+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "glb:pdf": { backend: "mesh/gltf+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "obj:glb": { backend: "mesh/obj+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "obj:stl": { backend: "mesh/obj+stl", moduleUrl: backendUrl("mesh/backend-stl") },
+  "obj:html": { backend: "mesh/obj+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "obj:usda": { backend: "mesh/obj+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "obj:usdz": { backend: "mesh/obj+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
+  "obj:dxf": { backend: "mesh/obj+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "obj:png": { backend: "mesh/obj+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "obj:svg": { backend: "mesh/obj+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "obj:pdf": { backend: "mesh/obj+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
+  "3mf:glb": { backend: "mesh/3mf+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "3mf:stl": { backend: "mesh/3mf+stl", moduleUrl: backendUrl("mesh/backend-stl") },
+  "3mf:html": { backend: "mesh/3mf+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "3mf:usda": { backend: "mesh/3mf+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "3mf:usdz": { backend: "mesh/3mf+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
+  "3mf:dxf": { backend: "mesh/3mf+manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
+  "3mf:png": { backend: "mesh/3mf+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "3mf:svg": { backend: "mesh/3mf+manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
+  "3mf:pdf": { backend: "mesh/3mf+manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
   "cad:glb": { backend: "mesh/manifold+glb", moduleUrl: backendUrl("mesh/backend-glb") },
   "cad:stl": { backend: "mesh/manifold+stl", moduleUrl: backendUrl("mesh/backend-stl") },
   "cad:3mf": { backend: "mesh/manifold+3mf", moduleUrl: backendUrl("mesh/backend-3mf") },
+  "cad:usda": { backend: "mesh/manifold+usda", moduleUrl: backendUrl("mesh/backend-usda") },
+  "cad:usdz": { backend: "mesh/manifold+usdz", moduleUrl: backendUrl("mesh/backend-usdz") },
   "cad:dxf": { backend: "mesh/manifold+dxf", moduleUrl: backendUrl("mesh/backend-dxf") },
   "cad:md": { backend: "mesh/manifold+dfm", moduleUrl: backendUrl("mesh/backend-dfm") },
   "cad:html": { backend: "mesh/manifold+viewer", moduleUrl: backendUrl("mesh/backend-html") },
   "cad:png": { backend: "mesh/manifold+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "cad:svg": { backend: "mesh/manifold+drawing", moduleUrl: backendUrl("mesh/backend-svg") },
   "cad:pdf": { backend: "mesh/manifold+drawing+browser/chromium", moduleUrl: backendUrl("mesh/backend-pdf") },
   "tikz:svg": { backend: "tex/etex", moduleUrl: backendUrl("tex/backend-svg"), preload: texPreload, serve: texServe },
   "tikz:png": { backend: "tex/etex+raster/resvg", moduleUrl: backendUrl("tex/backend-png"), preload: texPreload, serve: texServe },
   "tikz:pdf": { backend: "tex/etex+browser/chromium", moduleUrl: backendUrl("tex/backend-pdf"), preload: texPreload, serve: texServe },
   "sysml:svg": { backend: "sysml/graph", moduleUrl: backendUrl("sysml/backend-svg") },
   "sysml:png": { backend: "sysml/graph+raster/resvg", moduleUrl: backendUrl("sysml/backend-png") },
-  "sysml:pdf": { backend: "sysml/graph+browser/chromium", moduleUrl: backendUrl("sysml/backend-pdf") }
+  "sysml:pdf": { backend: "sysml/graph+browser/chromium", moduleUrl: backendUrl("sysml/backend-pdf") },
+  "dot:json": { backend: "graph/viz+structure", moduleUrl: backendUrl("graph/backend-json") },
+  "mermaid:json": { backend: "mermaid/native+structure", moduleUrl: backendUrl("mermaid/backend-json") },
+  "sysml:json": { backend: "sysml/structure", moduleUrl: backendUrl("sysml/backend-json") },
+  "plot:json": { backend: "plot/structure", moduleUrl: backendUrl("plot/backend-json") },
+  "csv:json": { backend: "plot/structure", moduleUrl: backendUrl("plot/backend-json") },
+  "tsv:json": { backend: "plot/structure", moduleUrl: backendUrl("plot/backend-json") },
+  "sdf:json": { backend: "chem/structure", moduleUrl: backendUrl("chem/backend-json") },
+  "jcamp:json": { backend: "plot/structure", moduleUrl: backendUrl("plot/backend-json") },
+  "cad:json": { backend: "mesh/manifold+structure", moduleUrl: backendUrl("mesh/backend-json") },
+  "wavedrom:svg": { backend: "wavedrom/svg", moduleUrl: backendUrl("wavedrom/backend-svg") },
+  "wavedrom:png": { backend: "wavedrom/svg+raster/resvg", moduleUrl: backendUrl("wavedrom/backend-png") },
+  "wavedrom:pdf": { backend: "wavedrom/svg+browser/chromium", moduleUrl: backendUrl("wavedrom/backend-pdf") },
+  "vcd:svg": { backend: "wavedrom/vcd", moduleUrl: backendUrl("vcd/backend-svg") },
+  "vcd:png": { backend: "wavedrom/vcd+raster/resvg", moduleUrl: backendUrl("vcd/backend-png") },
+  "vcd:pdf": { backend: "wavedrom/vcd+browser/chromium", moduleUrl: backendUrl("vcd/backend-pdf") },
+  "vcd:json": { backend: "wavedrom/vcd+structure", moduleUrl: backendUrl("vcd/backend-json") },
+  "vcd:webp": { backend: "wavedrom/vcd+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "vcd:jpeg": { backend: "wavedrom/vcd+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "markdown:html": { backend: "markdown/document", moduleUrl: backendUrl("markdown/backend-html") },
+  "markdown:pdf": { backend: "markdown/document+browser/chromium", moduleUrl: backendUrl("markdown/backend-pdf") },
+  "ipynb:html": { backend: "markdown/notebook", moduleUrl: backendUrl("ipynb/backend-html") },
+  "ipynb:pdf": { backend: "markdown/notebook+browser/chromium", moduleUrl: backendUrl("ipynb/backend-pdf") },
+  "ipynb:md": { backend: "markdown/notebook", moduleUrl: backendUrl("ipynb/backend-md") },
+  // The webp and jpeg pairs. The backend reads the format of the request.
+  "dot:webp": { backend: "graph/viz+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "math:webp": { backend: "math/mathjax+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "plot:webp": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "csv:webp": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "tsv:webp": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "jcamp:webp": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "sysml:webp": { backend: "sysml/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "wavedrom:webp": { backend: "wavedrom/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "smiles:webp": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "mol:webp": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "sdf:webp": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "mermaid:webp": { backend: "mermaid/browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "tikz:webp": { backend: "tex/etex+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image"), preload: texPreload, serve: texServe },
+  "html:webp": { backend: "browser/chromium", moduleUrl: backendUrl("browser/backend-png") },
+  "step:webp": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "iges:webp": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "brep:webp": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "stl:webp": { backend: "mesh/stl+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "glb:webp": { backend: "mesh/gltf+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "obj:webp": { backend: "mesh/obj+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "3mf:webp": { backend: "mesh/3mf+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "usda:webp": { backend: "mesh/usda+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "usdz:webp": { backend: "mesh/usdz+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "cad:webp": { backend: "mesh/manifold+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "dot:jpeg": { backend: "graph/viz+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "math:jpeg": { backend: "math/mathjax+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "plot:jpeg": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "csv:jpeg": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "tsv:jpeg": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "jcamp:jpeg": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "sysml:jpeg": { backend: "sysml/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "wavedrom:jpeg": { backend: "wavedrom/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "smiles:jpeg": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "mol:jpeg": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "sdf:jpeg": { backend: "chem/openchemlib+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "mermaid:jpeg": { backend: "mermaid/browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "tikz:jpeg": { backend: "tex/etex+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image"), preload: texPreload, serve: texServe },
+  "html:jpeg": { backend: "browser/chromium", moduleUrl: backendUrl("browser/backend-png") },
+  "step:jpeg": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "iges:jpeg": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "brep:jpeg": { backend: "mesh/occt+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "stl:jpeg": { backend: "mesh/stl+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "glb:jpeg": { backend: "mesh/gltf+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "obj:jpeg": { backend: "mesh/obj+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "3mf:jpeg": { backend: "mesh/3mf+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "usda:jpeg": { backend: "mesh/usda+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "usdz:jpeg": { backend: "mesh/usdz+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "cad:jpeg": { backend: "mesh/manifold+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "xyz:html": { backend: "mesh/molecule+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "xyz:png": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "xyz:webp": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "xyz:jpeg": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "xyz:glb": { backend: "mesh/molecule+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "pdb:html": { backend: "mesh/molecule+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "pdb:png": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "pdb:webp": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "pdb:jpeg": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "pdb:glb": { backend: "mesh/molecule+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "cif:html": { backend: "mesh/molecule+viewer", moduleUrl: backendUrl("mesh/backend-html") },
+  "cif:png": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "cif:webp": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "cif:jpeg": { backend: "mesh/molecule+viewer+browser/chromium", moduleUrl: backendUrl("mesh/backend-png") },
+  "cif:glb": { backend: "mesh/molecule+glb", moduleUrl: backendUrl("mesh/backend-glb") },
+  "xyz:json": { backend: "mesh/molecule+structure", moduleUrl: backendUrl("molecule/backend-json") },
+  "pdb:json": { backend: "mesh/molecule+structure", moduleUrl: backendUrl("molecule/backend-json") },
+  "cif:json": { backend: "mesh/molecule+structure", moduleUrl: backendUrl("molecule/backend-json") },
+  "bpmn:svg": { backend: "bpmn/graph", moduleUrl: backendUrl("bpmn/backend-svg") },
+  "bpmn:png": { backend: "bpmn/graph+raster/resvg", moduleUrl: backendUrl("bpmn/backend-png") },
+  "bpmn:pdf": { backend: "bpmn/graph+browser/chromium", moduleUrl: backendUrl("bpmn/backend-pdf") },
+  "bpmn:webp": { backend: "bpmn/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "bpmn:jpeg": { backend: "bpmn/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "scxml:svg": { backend: "scxml/graph", moduleUrl: backendUrl("scxml/backend-svg") },
+  "scxml:png": { backend: "scxml/graph+raster/resvg", moduleUrl: backendUrl("scxml/backend-png") },
+  "scxml:pdf": { backend: "scxml/graph+browser/chromium", moduleUrl: backendUrl("scxml/backend-pdf") },
+  "scxml:json": { backend: "scxml/structure", moduleUrl: backendUrl("scxml/backend-json") },
+  "scxml:webp": { backend: "scxml/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "scxml:jpeg": { backend: "scxml/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "cmmn:svg": { backend: "cmmn/graph", moduleUrl: backendUrl("cmmn/backend-svg") },
+  "cmmn:png": { backend: "cmmn/graph+raster/resvg", moduleUrl: backendUrl("cmmn/backend-png") },
+  "cmmn:pdf": { backend: "cmmn/graph+browser/chromium", moduleUrl: backendUrl("cmmn/backend-pdf") },
+  "cmmn:json": { backend: "cmmn/structure", moduleUrl: backendUrl("cmmn/backend-json") },
+  "cmmn:webp": { backend: "cmmn/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "cmmn:jpeg": { backend: "cmmn/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "modelica:svg": { backend: "modelica/graph", moduleUrl: backendUrl("modelica/backend-svg") },
+  "modelica:png": { backend: "modelica/graph+raster/resvg", moduleUrl: backendUrl("modelica/backend-png") },
+  "modelica:pdf": { backend: "modelica/graph+browser/chromium", moduleUrl: backendUrl("modelica/backend-pdf") },
+  "modelica:json": { backend: "modelica/structure", moduleUrl: backendUrl("modelica/backend-json") },
+  "modelica:webp": { backend: "modelica/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "modelica:jpeg": { backend: "modelica/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "touchstone:svg": { backend: "plot/svg", moduleUrl: backendUrl("plot/backend-svg") },
+  "touchstone:png": { backend: "plot/svg+raster/resvg", moduleUrl: backendUrl("plot/backend-png") },
+  "touchstone:webp": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "touchstone:jpeg": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "touchstone:pdf": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("plot/backend-pdf") },
+  "touchstone:html": { backend: "plot/plotly", moduleUrl: backendUrl("plot/backend-html") },
+  "touchstone:json": { backend: "plot/structure", moduleUrl: backendUrl("plot/backend-json") },
+  "newick:svg": { backend: "newick/svg", moduleUrl: backendUrl("newick/backend-svg") },
+  "newick:png": { backend: "newick/svg+raster/resvg", moduleUrl: backendUrl("newick/backend-png") },
+  "newick:pdf": { backend: "newick/svg+browser/chromium", moduleUrl: backendUrl("newick/backend-pdf") },
+  "newick:webp": { backend: "newick/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "newick:jpeg": { backend: "newick/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "newick:json": { backend: "newick/structure", moduleUrl: backendUrl("newick/backend-json") },
+  "dmn:svg": { backend: "dmn/graph", moduleUrl: backendUrl("dmn/backend-svg") },
+  "dmn:png": { backend: "dmn/graph+raster/resvg", moduleUrl: backendUrl("dmn/backend-png") },
+  "dmn:pdf": { backend: "dmn/graph+browser/chromium", moduleUrl: backendUrl("dmn/backend-pdf") },
+  "dmn:webp": { backend: "dmn/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "dmn:jpeg": { backend: "dmn/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "dmn:json": { backend: "dmn/structure", moduleUrl: backendUrl("dmn/backend-json") },
+  "dmn:md": { backend: "dmn/md", moduleUrl: backendUrl("dmn/backend-md") },
+  "math:mathml": { backend: "math/mathjax", moduleUrl: backendUrl("math/backend-mathml") },
+  "mathml:svg": { backend: "math/mathjax", moduleUrl: backendUrl("math/backend-mathml-svg") },
+  "mathml:png": { backend: "math/mathjax+raster/resvg", moduleUrl: backendUrl("math/backend-mathml-png") },
+  "mathml:pdf": { backend: "math/mathjax+browser/chromium", moduleUrl: backendUrl("math/backend-mathml-pdf") },
+  "mathml:webp": { backend: "math/mathjax+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "mathml:jpeg": { backend: "math/mathjax+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "fits:json": { backend: "fits/structure", moduleUrl: backendUrl("fits/backend-json") },
+  "fits:png": { backend: "fits/png", moduleUrl: backendUrl("fits/backend-png") },
+  "fits:webp": { backend: "fits/png+browser/chromium", moduleUrl: backendUrl("fits/backend-image") },
+  "fits:jpeg": { backend: "fits/png+browser/chromium", moduleUrl: backendUrl("fits/backend-image") },
+  "fits:svg": { backend: "fits/table+plot/svg", moduleUrl: backendUrl("fits/backend-plot") },
+  "fits:pdf": { backend: "fits/table+plot/svg+browser/chromium", moduleUrl: backendUrl("fits/backend-plot") },
+  "fits:html": { backend: "fits/table+plot/plotly", moduleUrl: backendUrl("fits/backend-plot") },
+  "cdf:svg": { backend: "plot/svg", moduleUrl: backendUrl("plot/backend-svg") },
+  "cdf:png": { backend: "plot/svg+raster/resvg", moduleUrl: backendUrl("plot/backend-png") },
+  "cdf:webp": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "cdf:jpeg": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "cdf:pdf": { backend: "plot/svg+browser/chromium", moduleUrl: backendUrl("plot/backend-pdf") },
+  "cdf:html": { backend: "plot/plotly", moduleUrl: backendUrl("plot/backend-html") },
+  "cdf:json": { backend: "cdf/structure", moduleUrl: backendUrl("cdf/backend-json") },
+  "graphml:svg": { backend: "network/graph", moduleUrl: backendUrl("network/backend-svg") },
+  "graphml:png": { backend: "network/graph+raster/resvg", moduleUrl: backendUrl("network/backend-png") },
+  "graphml:pdf": { backend: "network/graph+browser/chromium", moduleUrl: backendUrl("network/backend-pdf") },
+  "graphml:webp": { backend: "network/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "graphml:jpeg": { backend: "network/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "graphml:json": { backend: "network/structure", moduleUrl: backendUrl("network/backend-json") },
+  "gexf:svg": { backend: "network/graph", moduleUrl: backendUrl("network/backend-svg") },
+  "gexf:png": { backend: "network/graph+raster/resvg", moduleUrl: backendUrl("network/backend-png") },
+  "gexf:pdf": { backend: "network/graph+browser/chromium", moduleUrl: backendUrl("network/backend-pdf") },
+  "gexf:webp": { backend: "network/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "gexf:jpeg": { backend: "network/graph+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "gexf:json": { backend: "network/structure", moduleUrl: backendUrl("network/backend-json") },
+  "geojson:svg": { backend: "geojson/svg", moduleUrl: backendUrl("geojson/backend-svg") },
+  "geojson:png": { backend: "geojson/svg+raster/resvg", moduleUrl: backendUrl("geojson/backend-png") },
+  "geojson:pdf": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("geojson/backend-pdf") },
+  "geojson:webp": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "geojson:jpeg": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "geojson:json": { backend: "geojson/structure", moduleUrl: backendUrl("geojson/backend-json") },
+  "wkt:svg": { backend: "geojson/svg", moduleUrl: backendUrl("geojson/backend-svg") },
+  "wkt:png": { backend: "geojson/svg+raster/resvg", moduleUrl: backendUrl("geojson/backend-png") },
+  "wkt:pdf": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("geojson/backend-pdf") },
+  "wkt:webp": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "wkt:jpeg": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "wkt:json": { backend: "geojson/structure", moduleUrl: backendUrl("geojson/backend-json") },
+  "gpx:svg": { backend: "geojson/svg", moduleUrl: backendUrl("geojson/backend-svg") },
+  "gpx:png": { backend: "geojson/svg+raster/resvg", moduleUrl: backendUrl("geojson/backend-png") },
+  "gpx:pdf": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("geojson/backend-pdf") },
+  "gpx:webp": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "gpx:jpeg": { backend: "geojson/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "gpx:json": { backend: "geojson/structure", moduleUrl: backendUrl("geojson/backend-json") },
+  "dxf:svg": { backend: "dxf/svg", moduleUrl: backendUrl("dxf/backend-svg") },
+  "dxf:png": { backend: "dxf/svg+raster/resvg", moduleUrl: backendUrl("dxf/backend-png") },
+  "dxf:pdf": { backend: "dxf/svg+browser/chromium", moduleUrl: backendUrl("dxf/backend-pdf") },
+  "dxf:webp": { backend: "dxf/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "dxf:jpeg": { backend: "dxf/svg+browser/chromium", moduleUrl: backendUrl("browser/backend-svg-image") },
+  "dxf:json": { backend: "dxf/structure", moduleUrl: backendUrl("dxf/backend-json") }
 };
 function registryKey(type, format) {
   return `${type}:${format}`;
+}
+
+// node_modules/@danielsimonjr/sciengjs/dist/worker/run.js
+import { setFlagsFromString } from "node:v8";
+
+// node_modules/@danielsimonjr/sciengjs/dist/worker/heap-flags.js
+var HEAP_FLAG_NAMES = ["--max-old-space-size", "--max-heap-size"];
+var HEAP_FLAG = /^--(max[-_]old[-_]space[-_]size|max[-_]heap[-_]size)=(\d+)$/;
+function hostHeapFlags(argv, nodeOptions) {
+  const tokens = [...(nodeOptions ?? "").split(/\s+/), ...argv];
+  const values = /* @__PURE__ */ new Map();
+  for (const token of tokens) {
+    const match = HEAP_FLAG.exec(token);
+    if (match !== null) {
+      values.set(`--${match[1].replace(/_/g, "-")}`, Number(match[2]));
+    }
+  }
+  const flags = [];
+  for (const name of HEAP_FLAG_NAMES) {
+    const value = values.get(name);
+    if (value !== void 0 && value > 0) {
+      flags.push(`${name}=${value}`);
+    }
+  }
+  return flags;
+}
+var starting = 0;
+function startUnderOwnLimit(flags, setFlag, start) {
+  if (flags.length === 0) {
+    return start();
+  }
+  if (starting === 0) {
+    for (const flag of flags) {
+      setFlag(`${flag.slice(0, flag.indexOf("="))}=0`);
+    }
+  }
+  starting++;
+  let restored = false;
+  const restore = () => {
+    if (restored)
+      return;
+    restored = true;
+    starting--;
+    if (starting === 0) {
+      for (const flag of flags) {
+        setFlag(flag);
+      }
+    }
+  };
+  let worker;
+  try {
+    worker = start();
+  } catch (err) {
+    restore();
+    throw err;
+  }
+  worker.once("online", restore);
+  worker.once("error", restore);
+  worker.once("exit", restore);
+  return worker;
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/worker/run.js
@@ -35326,8 +35963,9 @@ function constructWorker(ctor, base, parentArgv) {
     throw err;
   }
 }
+var HOST_HEAP_FLAGS = process.versions.bun === void 0 ? hostHeapFlags(process.execArgv, process.env.NODE_OPTIONS) : [];
 function createDefaultWorker(entry, data, maxMemoryMb) {
-  return constructWorker((options) => new Worker(entry, options), { workerData: data, resourceLimits: { maxOldGenerationSizeMb: maxMemoryMb }, ...data.ports === void 0 ? {} : { transferList: [...data.ports] } }, process.execArgv);
+  return startUnderOwnLimit(HOST_HEAP_FLAGS, setFlagsFromString, () => constructWorker((options) => new Worker(entry, options), { workerData: data, resourceLimits: { maxOldGenerationSizeMb: maxMemoryMb }, ...data.ports === void 0 ? {} : { transferList: [...data.ports] } }, process.execArgv));
 }
 function stopWorker(worker, waitMs) {
   let timer;
@@ -35394,7 +36032,7 @@ function runInWorker(job, limits) {
       }
     };
     const reapDeps = () => ({
-      mustSweep: process.platform !== "win32" && browsers.length > 0,
+      mustSweep: browsers.length > 0,
       ...limits.reapDeps,
       isRecordedBrowser: parentRecordCheck(browsers, limits.reapDeps?.isRecordedBrowser ?? isRecordedBrowser)
     });
@@ -35414,7 +36052,13 @@ function runInWorker(job, limits) {
     const onResult = (msg) => {
       settle2((problems) => {
         if (msg.ok) {
-          resolve({ bytes: msg.bytes, warnings: [...msg.warnings, ...problems.map(reapText)], backend: msg.backend, assets: msg.assets });
+          resolve({
+            bytes: msg.bytes,
+            warnings: problems.length === 0 ? msg.warnings : withAddedWarnings(msg.warnings, problems.map(reapText)),
+            backend: msg.backend,
+            assets: msg.assets,
+            ...msg.diagnostics === void 0 ? {} : { diagnostics: msg.diagnostics }
+          });
         } else {
           const code = msg.code;
           reject(withReapProblems(new RenderError(code, msg.message, { line: msg.line, column: msg.column }), problems));
@@ -35443,27 +36087,68 @@ var INPUT_TYPES = [
   "math",
   "tikz",
   "plot",
+  "csv",
+  "tsv",
+  "jcamp",
+  "smiles",
+  "mol",
+  "sdf",
   "sysml",
+  "wavedrom",
+  "vcd",
+  "bpmn",
+  "scxml",
+  "cmmn",
+  "modelica",
+  "touchstone",
+  "newick",
+  "dmn",
+  "mathml",
+  "graphml",
+  "gexf",
+  "geojson",
+  "wkt",
+  "gpx",
+  "dxf",
   "step",
   "iges",
   "brep",
+  "stl",
+  "glb",
+  "obj",
+  "3mf",
+  "usda",
+  "usdz",
+  "fits",
+  "cdf",
   "cad",
-  "html"
+  "xyz",
+  "pdb",
+  "cif",
+  "html",
+  "markdown",
+  "ipynb"
 ];
-var OUTPUT_FORMATS = ["svg", "png", "pdf", "html", "md", "glb", "stl", "3mf", "dxf"];
-var BINARY_INPUT_TYPES = ["step", "iges", "brep"];
+var OUTPUT_FORMATS = ["svg", "png", "webp", "jpeg", "pdf", "html", "md", "glb", "stl", "3mf", "usda", "usdz", "dxf", "json", "mathml"];
+var BINARY_INPUT_TYPES = ["step", "iges", "brep", "stl", "glb", "3mf", "usdz", "fits", "cdf"];
 
 // node_modules/@danielsimonjr/sciengjs/dist/core.js
 var MIME = {
   svg: "image/svg+xml",
   png: "image/png",
+  webp: "image/webp",
+  jpeg: "image/jpeg",
   pdf: "application/pdf",
   html: "text/html; charset=utf-8",
   md: "text/markdown; charset=utf-8",
   glb: "model/gltf-binary",
   stl: "model/stl",
   "3mf": "model/3mf",
-  dxf: "image/vnd.dxf"
+  usda: "model/vnd.usda",
+  usdz: "model/vnd.usdz+zip",
+  dxf: "image/vnd.dxf",
+  json: "application/json",
+  mathml: "application/mathml+xml"
 };
 var encoder = new TextEncoder();
 var BYTE_ORDER_MARK = "\uFEFF";
@@ -35474,10 +36159,11 @@ async function renderWithRegistry(request, options, registry2, configDeps) {
   try {
     return await renderChecked(readRequest(request), options, registry2, configDeps);
   } catch (err) {
-    if (isRenderError(err))
-      throw err;
-    throw new RenderError("E_INTERNAL", `the render failed: ${messageOf2(err)}`);
+    throw apiError(err, "the render failed");
   }
+}
+function apiError(err, what) {
+  return returnedError(isRenderError(err) ? err : new RenderError("E_INTERNAL", `${what}: ${messageOf2(err)}`));
 }
 function readRequest(req) {
   if (typeof req !== "object" || req === null || Array.isArray(req)) {
@@ -35507,39 +36193,47 @@ function readRequest(req) {
 function messageOf2(err) {
   return err instanceof Error ? err.message : String(err);
 }
-async function renderChecked(req, options, registry2, configDeps) {
-  const cfg = await loadConfig(options, configDeps);
-  if (!INPUT_TYPES.includes(req.type)) {
-    throw new RenderError("E_INPUT", `unknown input type: ${String(req.type)}`);
+function sourceKind(source) {
+  if (typeof source === "string") {
+    return "text";
   }
-  if (!OUTPUT_FORMATS.includes(req.format)) {
-    throw new RenderError("E_INPUT", `unknown output format: ${String(req.format)}`);
+  if (source instanceof Uint8Array) {
+    return "bytes";
   }
-  const pair = findPair(req.type, req.format);
-  if (pair === void 0) {
-    throw new RenderError("E_UNSUPPORTED", `${req.type} to ${req.format} is not a supported pair`);
+  if (source === null) {
+    return "null";
   }
-  checkOptions(req.type, req.format, req.options ?? {});
-  const isBinary = BINARY_INPUT_TYPES.includes(req.type);
-  if (isBinary && typeof req.source === "string") {
-    throw new RenderError("E_INPUT", `${req.type} takes bytes, not text`);
+  return typeof source === "object" ? "an object" : typeof source;
+}
+function checkInputType(type) {
+  if (!INPUT_TYPES.includes(type)) {
+    throw new RenderError("E_INPUT", `unknown input type: ${String(type)}`);
   }
-  if (!isBinary && typeof req.source !== "string") {
-    throw new RenderError("E_INPUT", `${req.type} takes text, not bytes`);
+}
+function ownSource(source) {
+  if (typeof source === "string")
+    return source;
+  const whole = source.buffer instanceof ArrayBuffer && source.buffer.byteLength === source.byteLength;
+  return whole ? source : new Uint8Array(source);
+}
+function readSource(type, raw) {
+  const isBinary = BINARY_INPUT_TYPES.includes(type);
+  const kind = sourceKind(raw);
+  if (isBinary && kind !== "bytes") {
+    throw new RenderError("E_INPUT", `${type} takes bytes, not ${kind}`);
   }
-  const source = typeof req.source === "string" ? stripByteOrderMark(req.source) : req.source;
+  if (!isBinary && kind !== "text") {
+    throw new RenderError("E_INPUT", `${type} takes text, not ${kind}`);
+  }
+  const source = typeof raw === "string" ? stripByteOrderMark(raw) : raw;
   const sourceBytes = typeof source === "string" ? encoder.encode(source).byteLength : source.byteLength;
-  if (sourceBytes > cfg.maxSourceBytes) {
-    throw new RenderError("E_LIMIT", `source is ${sourceBytes} bytes; the limit is ${cfg.maxSourceBytes}`);
-  }
-  const entry = registry2[registryKey(req.type, req.format)];
-  if (entry === void 0) {
-    throw new RenderError("E_UNSUPPORTED", `no ${req.type} to ${req.format} backend is built in this release`);
-  }
-  if (pair.stage === "browser" && cfg.browser === void 0) {
-    throw new RenderError("E_STAGE_MISSING", "the browser stage needs SCIENG_BROWSER or the browser configuration key");
-  }
-  const settings = {
+  return { source, sourceBytes };
+}
+function sourceSizeError(sourceBytes, maxSourceBytes) {
+  return new RenderError("E_LIMIT", `source is ${sourceBytes} bytes; the limit is ${maxSourceBytes}`);
+}
+function backendSettings(cfg) {
+  return {
     maxMemoryMb: cfg.maxMemoryMb,
     rasterFont: cfg.rasterFont,
     assetsUrl: cfg.assetsUrl,
@@ -35557,6 +36251,33 @@ async function renderChecked(req, options, registry2, configDeps) {
     cacheDir: cfg.cacheDir,
     texBundleUrl: cfg.texBundleUrl
   };
+}
+function warningDiagnostics(warnings) {
+  return warnings.map(warningDiagnostic);
+}
+async function renderChecked(req, options, registry2, configDeps) {
+  const cfg = await loadConfig(options, configDeps);
+  checkInputType(req.type);
+  if (!OUTPUT_FORMATS.includes(req.format)) {
+    throw new RenderError("E_INPUT", `unknown output format: ${String(req.format)}`);
+  }
+  const pair = findPair(req.type, req.format);
+  if (pair === void 0) {
+    throw new RenderError("E_UNSUPPORTED", `${req.type} to ${req.format} is not a supported pair`);
+  }
+  checkOptions(req.type, req.format, req.options ?? {});
+  const read = readSource(req.type, req.source);
+  if (read.sourceBytes > cfg.maxSourceBytes)
+    throw sourceSizeError(read.sourceBytes, cfg.maxSourceBytes);
+  const source = ownSource(read.source);
+  const entry = registry2[registryKey(req.type, req.format)];
+  if (entry === void 0) {
+    throw new RenderError("E_UNSUPPORTED", `no ${req.type} to ${req.format} backend is built in this release`);
+  }
+  if (pair.stage === "browser" && cfg.browser === void 0) {
+    throw new RenderError("E_STAGE_MISSING", "the browser stage needs SCIENG_BROWSER or the browser configuration key");
+  }
+  const settings = backendSettings(cfg);
   const started = performance.now();
   if (entry.preload !== void 0) {
     try {
@@ -35591,16 +36312,23 @@ async function renderChecked(req, options, registry2, configDeps) {
   } finally {
     service?.close();
   }
+  const warnings = cappedWarnings(out.warnings ?? []).map((text) => returnedText(text, MAX_WARNING_CODE_POINTS));
   return {
     bytes: out.bytes,
     mime: MIME[req.format],
     backend: out.backend ?? entry.backend,
-    warnings: out.warnings ?? [],
+    warnings,
+    diagnostics: warningDiagnostics(warnings),
     ...out.assets !== void 0 && out.assets.length > 0 ? { assets: out.assets } : {}
   };
 }
 async function capabilitiesWithRegistry(options, registry2, configDeps) {
-  const cfg = await loadConfig(options, configDeps);
+  let cfg;
+  try {
+    cfg = await loadConfig(options, configDeps);
+  } catch (err) {
+    throw isRenderError(err) ? returnedError(err) : err;
+  }
   return PAIRS.map((pair) => {
     const registered = registry2[registryKey(pair.type, pair.format)] !== void 0;
     const cap = { type: pair.type, format: pair.format, stage: pair.stage, ...readiness(pair.stage, registered, cfg) };
@@ -35633,6 +36361,13 @@ function render(req, config2) {
 }
 function capabilities(config2) {
   return capabilitiesWithRegistry(config2 ?? {}, DEFAULT_REGISTRY);
+}
+async function loadConfig2(options = {}, deps = {}) {
+  try {
+    return await loadConfig(options, deps);
+  } catch (err) {
+    throw isRenderError(err) ? returnedError(err) : err;
+  }
 }
 
 // src/render-lib.ts
@@ -35671,7 +36406,7 @@ function writeOutput(path, content) {
 // src/engine-config.ts
 import { createRequire } from "node:module";
 function engineVersion() {
-  if (true) return "1.2.2";
+  if (true) return "1.3.4";
   return createRequire(import.meta.url)("@danielsimonjr/sciengjs/package.json").version;
 }
 function bundledEngineConfig(moduleUrl) {
@@ -36514,7 +37249,7 @@ var TOOLS = [
   },
   {
     name: "render",
-    description: "Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the typed options of that pair, and the engine checks them against the pair. STEP, IGES and BREP are binary: give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.",
+    description: `Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the typed options of that pair, and the engine checks them against the pair. These types are binary: ${BINARY_INPUT_TYPES.join(", ")}. For a binary type, give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.`,
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -36709,7 +37444,7 @@ function makeHandlers() {
       if (BINARY_INPUT_TYPES.includes(pre.type)) {
         const a = RenderArgs.extend(RenderAnyExtra).strict().parse(raw ?? {});
         if (a.source !== void 0 || a.input_path === void 0) throw new Error(`${pre.type} is a binary input type: give input_path, not source`);
-        const { maxSourceBytes } = await loadConfig(engineConfig());
+        const { maxSourceBytes } = await loadConfig2(engineConfig());
         const out2 = a.output_path ?? deriveOutputPath(a.input_path, `.${format}`);
         return JSON.stringify(await renderAny(pre.type, format, readInputBytes(a.input_path, maxSourceBytes), out2, options));
       }
@@ -36748,7 +37483,7 @@ function makeHandlers() {
 }
 
 // src/index.ts
-var VERSION = true ? "1.1.2" : "0.0.0-dev";
+var VERSION = true ? "1.2.0" : "0.0.0-dev";
 var server = new Server(
   { name: "scieng-mcp", version: VERSION },
   { capabilities: { tools: {} } }

@@ -5,10 +5,30 @@ import {
   drawMeshes,
   readCadRequest,
   readMeshes
-} from "../chunk-HH24FQLZ.mjs";
+} from "../chunk-YXOQ2FX4.mjs";
+import "../chunk-TJJ2QRZS.mjs";
+import "../chunk-XXEWVBTQ.mjs";
+import "../chunk-DTHFLPJE.mjs";
+import "../chunk-GSKMUKQ7.mjs";
+import "../chunk-SZK632VU.mjs";
+import "../chunk-EFQUZZHH.mjs";
+import "../chunk-DW5PAEF6.mjs";
+import "../chunk-KHJ5Y226.mjs";
+import "../chunk-PAU3QJ4L.mjs";
+import "../chunk-I6ZQJZNG.mjs";
+import "../chunk-ONTQKR6T.mjs";
+import "../chunk-A6TTJBHP.mjs";
 import "../chunk-CW455UDL.mjs";
-import "../chunk-3W6A7DA5.mjs";
-import "../chunk-24YWW4HU.mjs";
+import "../chunk-M6UYHGQQ.mjs";
+import "../chunk-PKXHKCPH.mjs";
+import "../chunk-WFPHQFV4.mjs";
+import "../chunk-IOXKHPU7.mjs";
+import "../chunk-M7ZXHFE6.mjs";
+import "../chunk-ZUYNBD2C.mjs";
+import "../chunk-HS5GHDOQ.mjs";
+import "../chunk-BM4YN4FG.mjs";
+import "../chunk-3HL2AKFT.mjs";
+import "../chunk-RMJ3GGDT.mjs";
 import {
   RenderError
 } from "../chunk-JNR7TRZQ.mjs";
@@ -53,7 +73,9 @@ function readZ(type, options) {
 async function render(request, deps = {}) {
   const z = readZ(request.type, request.options);
   const { maxCadFacets } = request.settings;
-  const { contours, colored } = request.type === "cad" ? await drawCad(readCadRequest(request), maxCadFacets, z) : await drawMeshes(await readMeshes({ ...request, options: {} }, deps), maxCadFacets, z);
+  const fromReader = [];
+  const meshes = request.type === "cad" ? void 0 : await readMeshes({ ...request, options: {} }, deps, fromReader);
+  const { contours, colored } = meshes === void 0 ? await drawCad(readCadRequest(request), maxCadFacets, z) : await drawMeshes(meshes, maxCadFacets, z);
   if (contours.length === 0) {
     throw new RenderError("E_INPUT", z === void 0 ? "the outline holds no contour" : `the drawing at z = ${z} holds no contour`);
   }
@@ -62,10 +84,8 @@ async function render(request, deps = {}) {
   if (needed > limitBytes) {
     throw new RenderError("E_LIMIT", "the dxf output needs " + needed + " bytes; the limit is " + limitBytes + " bytes");
   }
-  return {
-    bytes: writeDxf(contours),
-    warnings: colored ? ["dxf holds no colour and no name; the colours of the model are dropped"] : void 0
-  };
+  const warnings = [...fromReader, ...colored ? ["dxf holds no colour and no name; the colours of the model are dropped"] : []];
+  return { bytes: writeDxf(contours), warnings: warnings.length > 0 ? warnings : void 0 };
 }
 export {
   render

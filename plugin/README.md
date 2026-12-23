@@ -59,11 +59,13 @@ The bundle ships the engine assets in `plugin/bundle/assets/`. Each asset keeps 
 |---|---|---|
 | `fonts/LiberationSerif-Regular.ttf`: Liberation Serif Regular 2.1.5 | SIL Open Font License 1.1 | `fonts/LiberationSerif-Regular.LICENSE.txt` |
 | `index_bg.wasm`: the WASM file of `@resvg/resvg-wasm` 2.6.2 (resvg, raster stage) | Mozilla Public License 2.0 (MPL-2.0) | `licenses/MPL-2.0.txt` |
-| Graphviz, inside `@viz-js/viz` 3.31.0 (graph stage) | Eclipse Public License 2.0 (EPL-2.0) | `licenses/EPL-2.0.txt` |
-| `@viz-js/viz` 3.31.0, the JavaScript wrapper | MIT | `licenses/MIT-viz-js.txt` |
+| Graphviz, inside `@viz-js/viz` 3.32.0 (graph stage) | Eclipse Public License 2.0 (EPL-2.0) | `licenses/EPL-2.0.txt` |
+| `@viz-js/viz` 3.32.0, the JavaScript wrapper | MIT | `licenses/MIT-viz-js.txt` |
 | `mermaid.min.js`: the pinned Mermaid build, with the packages that it bundles | MIT, and the licences in the bundle text | `licenses/MIT-mermaid.txt`, `licenses/mermaid-bundle.txt` |
 | `three.module.js`, `three.core.js`, `three.OrbitControls.js`, `three.GLTFLoader.js`, `three.BufferGeometryUtils.js`, `three.SkeletonUtils.js`: the six pinned files of Three.js 0.187.0 (mesh viewer page) | MIT | `licenses/MIT-three.txt` |
 | `occt-import-js.wasm` (beside `index.mjs`): the WASM file of `occt-import-js` 0.0.23, which holds OCCT (mesh stage) | GNU LGPL 2.1 | `occt-import-js.LICENSE.txt`, `occt.LICENSE.txt` (beside `index.mjs`) |
-| `manifold.wasm` (beside `index.mjs`): the WASM file of `manifold-3d` 3.2.1 (the solid operations of CAD documents) | Apache License 2.0 | `manifold-3d.LICENSE.txt` (beside `index.mjs`) |
+| `manifold.wasm` (beside `index.mjs`): the WASM file of `manifold-3d` 4.0.0 (the solid operations of CAD documents) | Apache License 2.0 | `manifold-3d.LICENSE.txt` (beside `index.mjs`) |
 
 The licence texts of the first six rows are in `plugin/bundle/assets/`. The licence texts of the occt row are beside `index.mjs`.
+
+The JavaScript of the bundle holds code of npm packages, for example OpenChemLib and MathJax. The file `plugin/bundle/THIRD_PARTY_LICENSES.txt` has the name, the version and the licence text of each package.

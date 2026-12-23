@@ -5,20 +5,28 @@ import {
 import {
   MAX_NESTING,
   nestingError
-} from "../chunk-H343SDQN.mjs";
+} from "../chunk-M6UYHGQQ.mjs";
 import {
   renderHtmlPage
-} from "../chunk-J4WE5VJS.mjs";
-import "../chunk-XVKYXYIL.mjs";
-import "../chunk-AC2U55W2.mjs";
-import "../chunk-XGWTATPC.mjs";
+} from "../chunk-Z7Y2KJDW.mjs";
+import "../chunk-TZ3H5FX7.mjs";
+import "../chunk-FVSIYCRW.mjs";
+import "../chunk-JOADKYUH.mjs";
+import "../chunk-NLA5H3K4.mjs";
 import {
   blockedWarnings,
   browserPathOf
-} from "../chunk-24YWW4HU.mjs";
+} from "../chunk-PKXHKCPH.mjs";
+import "../chunk-WFPHQFV4.mjs";
 import {
   timeoutSignal
 } from "../chunk-GV4YAMIC.mjs";
+import {
+  escapeXml,
+  imageUrlAllowed,
+  linkUrlAllowed,
+  sanitizeSvg
+} from "../chunk-RMJ3GGDT.mjs";
 import {
   RenderError
 } from "../chunk-JNR7TRZQ.mjs";
@@ -8799,10 +8807,6 @@ function serialize(node, options) {
   const container = treeAdapter.isElementNode(node) && treeAdapter.getTagName(node) === TAG_NAMES.TEMPLATE && treeAdapter.getNamespaceURI(node) === NS.HTML ? treeAdapter.getTemplateContent(node) : node;
   return serializeNodes((_a = treeAdapter.getChildNodes(container)) !== null && _a !== void 0 ? _a : [], opts);
 }
-function serializeOuter(node, options) {
-  const opts = { ...defaultOpts, ...options };
-  return serializeNodes([node], opts);
-}
 function serializeNodes(nodes, options) {
   var _a;
   const { treeAdapter } = options;
@@ -8890,6 +8894,27 @@ function parse(html, options) {
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/html/convert.js
+var LINK_WARNING = "a link with a URL that is not allowed is shown as its text";
+var IMAGE_WARNING = "an image with a URL that is not allowed is shown as its alt text";
+var FOOTNOTE_WARNING = "a footnote that starts with a URL that is not allowed is shown as text";
+var URL_COLON = /(https?|ftp):(?=\/\/)/gi;
+var WWW_DOT = /(www)\./gi;
+var XMPP_COLON = /(xmpp):/gi;
+var ZERO_WIDTH_SPACE = "&#8203;";
+var JOIN_SEQUENCE = /xmpp:|(?:https?|ftp):\/\/|www\.|&(?:#[0-9]+;|#[xX][0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)/gi;
+var URL_START_REACH = 7;
+var BRACKET_ESCAPE = /\\([[\]])/g;
+var DESTINATION_ESCAPE = /\\([!-/:-@[-`{-~])|&(?:#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6})|([A-Za-z][A-Za-z0-9]{0,31}));/g;
+var PUNCTUATION_ESCAPE = /\\([!-/:-@[-`{-~])/g;
+var ATTRIBUTE_REFERENCE = /&(?:#([0-9]+);?|#[xX]([0-9A-Fa-f]+);?|([A-Za-z][A-Za-z0-9]*);)/g;
+var NAMED_REFERENCES = /* @__PURE__ */ new Map([
+  ["amp", "&"],
+  ["quot", '"']
+]);
+var DECODED = /[\\&]/g;
+var ENCODED = /[\s\u0000-\u001f\u007f<>]/g;
+var DESTINATION_MARK = /[()[\]`~]/g;
+var CODE_BREAK = /(`|(?<=[\\\]])\[(?=\^))/;
 var RAW_HTML = "raw-html";
 var SKIP = /* @__PURE__ */ new Set(["script", "style", "head", "template", "title", "noscript", "meta", "link"]);
 var INLINE = /* @__PURE__ */ new Set([
@@ -8923,6 +8948,7 @@ var SPECIAL2 = /[\\*_`[\]<>|~$]/g;
 var ENTITY_START = /&(?=#[0-9]+;|#[xX][0-9a-fA-F]+;|[A-Za-z][A-Za-z0-9]*;)/g;
 var BLOCK_START = /^( *)([0-9]{1,9}(?=[.)])|[-+=#>])/;
 var BLOCK_TYPE = /^[A-Za-z0-9_+-]+$/;
+var CODE_LANGUAGE = /^[A-Za-z0-9_+.#-]+$/;
 function isElement(node) {
   return "tagName" in node;
 }
@@ -9062,9 +9088,10 @@ function longestBacktickRun(text) {
   return longest;
 }
 function fenced(content, language) {
-  const fence = "`".repeat(Math.max(3, longestBacktickRun(content) + 1));
+  const flat = content.replace(/\r\n?/g, "\n");
+  const fence = "`".repeat(Math.max(3, longestBacktickRun(flat) + 1));
   return `${fence}${language}
-${content}
+${flat}
 ${fence}`;
 }
 function inferBlockType(el) {
@@ -9107,18 +9134,84 @@ function texOf(el) {
 function isDisplayMath(node) {
   return isElement(node) && node.tagName === "math" && attr(node, "display") === "block";
 }
+var SVG_NS = "http://www.w3.org/2000/svg";
+var XHTML_NS = "http://www.w3.org/1999/xhtml";
+var XLINK_NS = "http://www.w3.org/1999/xlink";
+var XML_NAME = /^[A-Za-z_][A-Za-z0-9._:-]*$/;
+function svgXml(root, warnings) {
+  let xlink = false;
+  const attributes = (el) => {
+    let out = "";
+    for (const a of el.attrs) {
+      const name = a.prefix ? `${a.prefix}:${a.name}` : a.name;
+      if (a.prefix === "xmlns" || name === "xmlns")
+        continue;
+      if (!XML_NAME.test(name)) {
+        warnings.add("an attribute with a name that XML does not permit was removed");
+        continue;
+      }
+      if (a.prefix === "xlink")
+        xlink = true;
+      out += ` ${name}="${escapeXml(a.value)}"`;
+    }
+    return out;
+  };
+  const content = (el) => {
+    let out = "";
+    for (const node of el.childNodes) {
+      if (isText(node))
+        out += escapeXml(node.value);
+      else if (isElement(node))
+        out += element(node, el.namespaceURI);
+    }
+    return out;
+  };
+  const element = (el, parentNamespace) => {
+    if (!XML_NAME.test(el.tagName)) {
+      warnings.add("an element with a name that XML does not permit was removed");
+      return "";
+    }
+    const namespace = el.namespaceURI === XHTML_NS && parentNamespace !== XHTML_NS ? ` xmlns="${XHTML_NS}"` : "";
+    const start2 = `<${el.tagName}${namespace}${attributes(el)}`;
+    const inner2 = content(el);
+    return inner2 === "" ? `${start2}/>` : `${start2}>${inner2}</${el.tagName}>`;
+  };
+  const rootAttributes = attributes(root);
+  const inner = content(root);
+  const start = `<svg xmlns="${SVG_NS}"${xlink ? ` xmlns:xlink="${XLINK_NS}"` : ""}${rootAttributes}`;
+  return inner === "" ? `${start}/>` : `${start}>${inner}</svg>`;
+}
 function svgAsset(el, ctx) {
-  let markup = serializeOuter(el);
-  if (attr(el, "xmlns") === void 0) {
-    markup = markup.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const name = `image-${ctx.counter.count + 1}.svg`;
+  const warnings = /* @__PURE__ */ new Set();
+  let svg;
+  try {
+    const result = sanitizeSvg(svgXml(el, warnings));
+    svg = result.svg;
+    for (const warning of result.warnings)
+      warnings.add(warning);
+  } catch (err) {
+    if (!(err instanceof RenderError))
+      throw err;
+    ctx.warnings.push(`an inline svg is not written: ${err.message}`);
+    return "";
   }
   ctx.counter.count += 1;
-  const name = `image-${ctx.counter.count}.svg`;
-  ctx.assets.push({ name, data: new TextEncoder().encode(markup), mediaType: "image/svg+xml" });
+  for (const warning of warnings)
+    ctx.warnings.push(`${name}: ${warning}`);
+  ctx.assets.push({ name, data: new TextEncoder().encode(svg), mediaType: "image/svg+xml" });
   return `![](${ctx.assetPrefix}${name})`;
 }
 function escapeText2(value) {
-  return value.replace(SPECIAL2, "\\$&").replace(ENTITY_START, "\\&");
+  const escaped = value.replace(SPECIAL2, "\\$&").replace(ENTITY_START, "\\&").replace(URL_COLON, "$1\\:").replace(WWW_DOT, "$1\\.");
+  return escaped.replace(XMPP_COLON, `$1${ZERO_WIDTH_SPACE}:`);
+}
+function bracketReferences(text) {
+  return text.replace(BRACKET_ESCAPE, (_all, bracket) => bracket === "[" ? "&#91;" : "&#93;");
+}
+function escapePageText(value, ctx) {
+  const text = escapeText2(value);
+  return ctx.inLink ? bracketReferences(text) : text;
 }
 function escapeLineStarts(text) {
   return text.split("\\\n").map((line, i) => (i === 0 ? line : line.replace(/^ +/, "")).replace(BLOCK_START, (_m, sp, mark) => /^[0-9]/.test(mark) ? `${sp}${mark}\\` : `${sp}\\${mark}`)).join("\\\n");
@@ -9126,9 +9219,11 @@ function escapeLineStarts(text) {
 function blockText(nodes, ctx) {
   return escapeLineStarts(inline(nodes, ctx).trim());
 }
-function destination(url) {
-  const flat = url.replace(/[\r\n]/g, (c) => encodeURIComponent(c));
-  return /[\s()<>]/.test(flat) || flat === "" ? `<${flat.replace(/[<>]/g, "\\$&")}>` : flat;
+function destination(url, inCell) {
+  if (url === "")
+    return "<>";
+  const flat = url.replace(ENCODED, (c) => encodeURIComponent(c)).replace(DECODED, (c) => c === "&" ? "&amp;" : "\\\\").replace(DESTINATION_MARK, "\\$&").replace(XMPP_COLON, "$1\\:").replace(URL_COLON, "$1\\:").replace(WWW_DOT, "$1\\.");
+  return inCell ? flat.replace(/\|/g, "\\|") : flat;
 }
 function emphasis(text, marker) {
   const inner = text.trim();
@@ -9139,18 +9234,25 @@ function emphasis(text, marker) {
   const trail = /\s$/.test(text) ? " " : "";
   return `${lead}${marker}${inner}${marker}${trail}`;
 }
-function codeSpan(raw, inCell) {
-  let text = raw.replace(/\r?\n/g, " ");
+function codeSpan(raw, ctx) {
+  let text = raw.replace(/\r\n?|\n/g, " ");
+  if (ctx.inCell) {
+    text = cellPipes(text);
+  }
+  const backtick = escapePageText("`", ctx);
+  const bracket = escapePageText("[", ctx);
+  return text.split(CODE_BREAK).map((piece, i) => i % 2 === 0 ? codePiece(piece) : piece === "`" ? backtick : bracket).join("");
+}
+function codePiece(text) {
   if (text === "") {
     return "";
   }
-  if (inCell) {
-    text = text.replace(/\|/g, "\\|");
-  }
-  const fence = "`".repeat(longestBacktickRun(text) + 1);
   const allSpace = /^ +$/.test(text);
-  const pad = !allSpace && (text.startsWith("`") || text.endsWith("`") || text.startsWith(" ") && text.endsWith(" "));
-  return pad ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`;
+  const pad = !allSpace && (text.endsWith("\\") || text.startsWith(" ") && text.endsWith(" "));
+  return pad ? `\` ${text} \`` : `\`${text}\``;
+}
+function cellPipes(text) {
+  return text.replace(/\\*\|/g, (run) => run.length % 2 === 1 ? `\\${run}` : run);
 }
 function rawText(node) {
   if (isText(node)) {
@@ -9161,13 +9263,134 @@ function rawText(node) {
   }
   return "";
 }
-function inline(nodes, ctx) {
-  return nodes.map((node) => {
-    if (isText(node)) {
-      return escapeText2(node.value.replace(/\s+/g, " "));
+function warnOnce(ctx, warning) {
+  if (ctx.once.has(warning))
+    return;
+  ctx.once.add(warning);
+  ctx.warnings.push(warning);
+}
+function footnoteLabel(text) {
+  return escapeText2(text.replace(/^-/, "").replace(/\s+/g, " "));
+}
+function endsWithMark(text, mark) {
+  if (!text.endsWith(mark))
+    return false;
+  let slashes = 0;
+  for (let i = text.length - 2; i >= 0 && text[i] === "\\"; i -= 1)
+    slashes += 1;
+  return slashes % 2 === 0;
+}
+function escapedAcross(out, part) {
+  const text = out + part;
+  const amp = out.lastIndexOf("&");
+  const referenceStart = amp !== -1 && /^&[#A-Za-z0-9]*$/.test(out.slice(amp)) ? amp : out.length;
+  const from = Math.max(0, Math.min(out.length - URL_START_REACH, referenceStart));
+  for (const match of text.slice(from).matchAll(JOIN_SEQUENCE)) {
+    const at = from + match.index;
+    if (at >= out.length || at + match[0].length <= out.length)
+      continue;
+    if (match[0][0] === "&") {
+      return endsWithMark(text.slice(0, at + 1), "&") ? [`${out.slice(0, at)}\\${out.slice(at)}`, part] : [out, part];
     }
-    return isElement(node) ? inlineElement(node, ctx) : "";
-  }).join("");
+    if (/^xmpp/i.test(match[0]))
+      return [`${out}${ZERO_WIDTH_SPACE}`, part];
+    const mark = at + match[0].search(/[:.]/);
+    if (mark < out.length)
+      return [`${out.slice(0, mark)}\\${out.slice(mark)}`, part];
+    return [out, `${part.slice(0, mark - out.length)}\\${part.slice(mark - out.length)}`];
+  }
+  return [out, part];
+}
+function joined(first, second) {
+  const [out, part] = escapedAcross(first, second);
+  if (out.endsWith("]") && (part.startsWith("(") || part.startsWith(":")))
+    return `${out}\\${part}`;
+  if (part.startsWith("[") && endsWithMark(out, "]"))
+    return `${out} ${part}`;
+  if (part.startsWith("[") && out.endsWith("!"))
+    return `${out.slice(0, -1)}\\!${part}`;
+  if (part.startsWith("`") && endsWithMark(out, "`"))
+    return `${out}&#8203;${part}`;
+  return out + part;
+}
+function inline(nodes, ctx) {
+  let out = "";
+  for (const node of nodes) {
+    const part = isText(node) ? escapePageText(node.value.replace(/\s+/g, " "), ctx) : isElement(node) ? inlineElement(node, ctx) : "";
+    out = joined(out, part);
+  }
+  return out;
+}
+function decodedDestination(word) {
+  let known = true;
+  const url = word.replace(DESTINATION_ESCAPE, (all, mark, decimal, hex, name) => {
+    if (mark !== void 0)
+      return mark;
+    if (name !== void 0) {
+      const named = NAMED_REFERENCES.get(name);
+      known &&= named !== void 0;
+      return named ?? all;
+    }
+    return referenceChar(decimal !== void 0 ? Number(decimal) : Number.parseInt(hex, 16));
+  });
+  return known ? url : void 0;
+}
+function referenceChar(code) {
+  return code === 0 || code > 1114111 || code >= 55296 && code <= 57343 ? "\uFFFD" : String.fromCodePoint(code);
+}
+function attributeDestination(word) {
+  let known = true;
+  const url = word.replace(PUNCTUATION_ESCAPE, "$1").replace(ATTRIBUTE_REFERENCE, (all, decimal, hex, name) => {
+    if (name !== void 0) {
+      const named = NAMED_REFERENCES.get(name);
+      known &&= named !== void 0;
+      return named ?? all;
+    }
+    return referenceChar(decimal !== void 0 ? Number(decimal) : Number.parseInt(hex, 16));
+  });
+  return known ? url : void 0;
+}
+function definitionAllowed(text) {
+  const line = text.split("\n", 1)[0];
+  const word = /^[^\t\n\v\f\r ]*/.exec(line)[0];
+  if (word === "" || !/^[ \t]*(?:$|["'(])/.test(line.slice(word.length)))
+    return true;
+  if (word.startsWith("<"))
+    return false;
+  const read = decodedDestination(word);
+  const attribute = attributeDestination(word);
+  return read !== void 0 && attribute !== void 0 && linkUrlAllowed(read) && linkUrlAllowed(attribute);
+}
+function withoutComment(line) {
+  const match = /(?:^|[^\\])(?:\\\\)*%/.exec(line);
+  return match === null ? line : line.slice(0, match.index + match[0].length - 1);
+}
+function balancedBrackets(tex) {
+  const open = [];
+  const lone = /* @__PURE__ */ new Set();
+  for (const match of tex.matchAll(/\\*[[\]]/g)) {
+    if (match[0].length % 2 === 0)
+      continue;
+    const at = match.index + match[0].length - 1;
+    if (tex[at] === "[")
+      open.push(at);
+    else if (open.pop() === void 0)
+      lone.add(at);
+  }
+  for (const at of open)
+    lone.add(at);
+  return tex.replace(/[[\]]/g, (c, at) => lone.has(at) ? c === "[" ? "\\lbrack " : "\\rbrack " : c);
+}
+function texLine(tex) {
+  return tex.split(/\r\n?|\n/).map(withoutComment).join(" ").replace(/\s+/g, " ").trim();
+}
+function formula(tex, marker, ctx) {
+  const line = texLine(tex);
+  if (line.includes("`") || ctx.inLink && /(?:^|[^\\])(?:\\\\)*\\[[\]]/.test(line)) {
+    return escapePageText(`${marker}${line}${marker}`, ctx);
+  }
+  const text = balancedBrackets(line).replace(/<(?! )/g, "< ").replace(/\]\(/g, "] (").replace(/!(?=\\*\[)/g, "! ").replace(URL_COLON, "$1: ").replace(WWW_DOT, "$1 .").replace(XMPP_COLON, "$1: ").replace(/\\*~/g, (run) => run.length % 2 === 1 ? `${run.slice(0, -1)} ~ ` : run);
+  return `${marker}${ctx.inCell ? cellPipes(text) : text}${marker}`;
 }
 function inlineElement(el, ctx) {
   if (SKIP.has(el.tagName)) {
@@ -9182,22 +9405,44 @@ function inlineElement(el, ctx) {
     case "i":
       return emphasis(children(), "*");
     case "code":
-      return codeSpan(rawText(el), ctx.inCell);
+      return codeSpan(rawText(el), ctx);
     case "a": {
       const href = attr(el, "href") ?? "";
       if (href.startsWith("#fnref")) {
         return "";
       }
       if (href.startsWith("#fn")) {
-        return `[^${href.slice(3).replace(/^-/, "")}]`;
+        return `[^${footnoteLabel(href.slice(3))}]`;
       }
-      return href === "" ? children() : `[${children()}](${destination(href)})`;
+      if (href === "") {
+        return children();
+      }
+      if (!linkUrlAllowed(href)) {
+        warnOnce(ctx, LINK_WARNING);
+        return children();
+      }
+      if (ctx.inLink) {
+        return children();
+      }
+      ctx.inLink = true;
+      try {
+        return `[${children()}](${destination(href, ctx.inCell)})`;
+      } finally {
+        ctx.inLink = false;
+      }
     }
-    case "img":
-      return `![${escapeText2((attr(el, "alt") ?? "").replace(/\s+/g, " "))}](${destination(attr(el, "src") ?? "")})`;
+    case "img": {
+      const alt = bracketReferences(escapeText2((attr(el, "alt") ?? "").replace(/\s+/g, " "))).replace(/"/g, "&quot;");
+      const src = attr(el, "src") ?? "";
+      if (!imageUrlAllowed(src)) {
+        warnOnce(ctx, IMAGE_WARNING);
+        return alt;
+      }
+      return `![${alt}](${destination(src, ctx.inCell)})`;
+    }
     case "math": {
       const tex = texOf(el);
-      return tex === void 0 ? escapeText2(rawText(el).trim().replace(/\s+/g, " ")) : `$${tex.replace(/\s+/g, " ")}$`;
+      return tex === void 0 ? escapePageText(rawText(el).trim().replace(/\s+/g, " "), ctx) : formula(tex, "$", ctx);
     }
     case "svg":
       return svgAsset(el, ctx);
@@ -9223,7 +9468,7 @@ function blocks(nodes, ctx) {
     if (isDisplayMath(node)) {
       flush();
       const tex = texOf(node);
-      out.push(tex === void 0 ? rawText(node).trim() : `$$${tex}$$`);
+      out.push(tex === void 0 ? escapeLineStarts(escapeText2(rawText(node).trim().replace(/\s+/g, " "))) : formula(tex, "$$", ctx));
     } else if (isText(node) || isElement(node) && INLINE.has(node.tagName)) {
       run.push(node);
     } else if (isElement(node)) {
@@ -9358,7 +9603,8 @@ function table(el, ctx) {
 }
 function codeBlock(pre) {
   const code = pre.childNodes.find((c) => isElement(c) && c.tagName === "code");
-  const language = code ? /language-(\S+)/.exec(attr(code, "class") ?? "")?.[1] ?? "" : "";
+  const named = code ? /language-(\S+)/.exec(attr(code, "class") ?? "")?.[1] ?? "" : "";
+  const language = CODE_LANGUAGE.test(named) ? named : "";
   let content = rawText(code ?? pre);
   if (content.endsWith("\n")) {
     content = content.slice(0, -1);
@@ -9377,7 +9623,10 @@ function collectFootnotes(el, ctx) {
       const id = attr(child, "id") ?? "";
       if (child.tagName === "li" && id.startsWith("fn")) {
         const text = blockText(child.childNodes, ctx);
-        ctx.footnotes.push(`[^${id.slice(2).replace(/^-/, "")}]: ${text}`);
+        const allowed = definitionAllowed(text);
+        if (!allowed)
+          warnOnce(ctx, FOOTNOTE_WARNING);
+        ctx.footnotes.push(`[^${footnoteLabel(id.slice(2))}]${allowed ? "" : "\\"}: ${text}`);
       } else {
         visit(child);
       }
@@ -9392,19 +9641,25 @@ function convertHtml(html, options = {}) {
   const ctx = {
     footnotes: [],
     assets: [],
+    warnings: [],
+    once: /* @__PURE__ */ new Set(),
     assetPrefix: options.assetPrefix ?? "",
     counter: options.counter ?? { count: 0 },
-    inCell: false
+    inCell: false,
+    inLink: false
   };
   const out = [...blocks(document.childNodes, ctx), ...ctx.footnotes];
   const markdown = out.length === 0 ? "" : `${out.join("\n\n")}
 `;
-  return { markdown, assets: ctx.assets };
+  return { markdown, assets: ctx.assets, warnings: ctx.warnings };
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/html/images.js
+function isDataUrl(url) {
+  return /^data:/i.test(url);
+}
 function decodeDataUrl(url) {
-  if (!url.startsWith("data:"))
+  if (!isDataUrl(url))
     return void 0;
   const commaIndex = url.indexOf(",");
   if (commaIndex === -1)
@@ -9478,6 +9733,22 @@ function imagesIn(nodes, out) {
   }
   return out;
 }
+function cleanSvg(bytes) {
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return { failure: "the SVG is not UTF-8 text" };
+  }
+  try {
+    const result = sanitizeSvg(text);
+    return { bytes: new TextEncoder().encode(result.svg), warnings: result.warnings };
+  } catch (err) {
+    if (!(err instanceof RenderError))
+      throw err;
+    return { failure: err.message };
+  }
+}
 function srcOf(el) {
   const index = el.attrs.findIndex((a) => a.name === "src");
   if (index === -1)
@@ -9498,10 +9769,15 @@ async function convertPage(html, options) {
     if (src === void 0)
       continue;
     const url = src.value;
-    if (url.startsWith("data:")) {
+    if (isDataUrl(url)) {
       if (!options.downloadImages)
         continue;
-      slots.push({ el, index: src.index, outcome: Promise.resolve({ image: decodeDataUrl(url) }) });
+      const image = decodeDataUrl(url);
+      if (image !== void 0 && !image.mime.startsWith("image/")) {
+        warnings.push(`the image ${url} is not saved: the data URL is ${image.mime}, not an image`);
+        continue;
+      }
+      slots.push({ el, index: src.index, outcome: Promise.resolve({ image }) });
     } else if (options.downloadImages) {
       if (!/^https?:\/\//i.test(url)) {
         warnings.push(`the image ${url} is not downloaded: only http and https images are fetched`);
@@ -9529,14 +9805,28 @@ async function convertPage(html, options) {
       warnings.push(`the image ${slot.el.attrs[slot.index].value} is not downloaded: ${failure}`);
     if (fetched === void 0)
       continue;
+    const extension = extensionForMime(fetched.mime);
+    let bytes = fetched.bytes;
+    let svgWarnings = [];
+    if (extension === "svg") {
+      const clean = cleanSvg(bytes);
+      if ("failure" in clean) {
+        warnings.push(`the image ${slot.el.attrs[slot.index].value} is not saved: ${clean.failure}`);
+        continue;
+      }
+      bytes = clean.bytes;
+      svgWarnings = clean.warnings;
+    }
     counter.count += 1;
-    const name = `image-${counter.count}.${extensionForMime(fetched.mime)}`;
-    assets.push({ name, bytes: fetched.bytes, mime: fetched.mime });
+    const name = `image-${counter.count}.${extension}`;
+    for (const warning of svgWarnings)
+      warnings.push(`${name}: ${warning}`);
+    assets.push({ name, bytes, mime: fetched.mime });
     slot.el.attrs[slot.index] = { name: "src", value: name };
   }
   const converted = convertHtml(serialize(document), { counter });
   const svgAssets = converted.assets.map((a) => ({ name: a.name, bytes: a.data, mime: a.mediaType }));
-  return { markdown: converted.markdown, assets: [...assets, ...svgAssets], warnings };
+  return { markdown: converted.markdown, assets: [...assets, ...svgAssets], warnings: [...warnings, ...converted.warnings] };
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/html/fetch-image.js

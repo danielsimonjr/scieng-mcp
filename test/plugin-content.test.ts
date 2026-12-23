@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
+import { INPUT_TYPES } from "@danielsimonjr/sciengjs";
 import { STDIO_DEFAULT_MAX_BUFFER_SIZE } from "@modelcontextprotocol/server";
 import { TOOLS } from "../src/tools.ts";
 
@@ -166,4 +167,19 @@ test("the skill documents the --static route of plot and the static field of a p
   const text = readFileSync(join(PLUGIN, "skills", "scieng", "SKILL.md"), "utf-8");
   assert.match(text, /`\/scieng-mcp:plot`[^\n]*`--static`[^\n]*`render`/);
   assert.match(text, /`static`[^\n]*`plotly` block|`plotly` block[^\n]*`static`/);
+});
+
+test("the skill names each input type of the engine, so that the reader knows what the render tool draws", () => {
+  const skill = readFileSync(join(PLUGIN, "skills", "scieng", "SKILL.md"), "utf-8");
+  assert.deepEqual(INPUT_TYPES.filter((type) => !skill.includes(`\`${type}\``)), []);
+});
+
+test("each package version in the asset table of the plugin README is the installed version", () => {
+  const readme = readFileSync(join(PLUGIN, "README.md"), "utf-8");
+  const named = [...readme.matchAll(/`((?:@[\w-]+\/)?[\w-]+)` (\d+\.\d+\.\d+)/g)];
+  assert.ok(named.length >= 5, "the table names its packages with their versions");
+  for (const [, name, version] of named) {
+    const installed = (JSON.parse(readFileSync(join(ROOT, "node_modules", name!, "package.json"), "utf-8")) as { version: string }).version;
+    assert.equal(version, installed, name);
+  }
 });

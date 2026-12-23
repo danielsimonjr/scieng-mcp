@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { readFileSync, mkdtempSync, readFileSync as read } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { OPTION_TABLE, capabilities, type Capability, type CapabilityRoute, type OptionSpec } from "@danielsimonjr/sciengjs";
+import { BINARY_INPUT_TYPES, OPTION_TABLE, capabilities, type Capability, type CapabilityRoute, type OptionSpec } from "@danielsimonjr/sciengjs";
 import { TOOLS, makeHandlers } from "../src/tools.ts";
 import { engineConfig, engineVersion } from "../src/engine-config.ts";
 import { NON_OPTION_ARGS, TOOL_OPTIONS, RENDER_OPTIONS_SCHEMA, parseRenderOptions, routeAccess } from "../src/engine-options.ts";
@@ -173,4 +173,14 @@ test("render_mermaid and render_dot pass the typed options to the engine", async
   const dot = JSON.parse(await h.render_dot({ source: "digraph { a -> b }", output_path: join(dir, "e.png"), format: "png", scale: 2 }));
   assert.ok(dot.bytes > 0);
   await assert.rejects(() => h.render_dot({ source: "digraph { a -> b }", output_path: join(dir, "f.png"), format: "png", bogus: 1 }));
+});
+
+test("the render tool and the README name each binary input type of the engine", () => {
+  const tool = TOOLS.find((t) => t.name === "render");
+  assert.ok(tool);
+  const sentence = `These types are binary: ${BINARY_INPUT_TYPES.join(", ")}.`;
+  const description = tool.description ?? "";
+  assert.ok(description.includes(sentence), description);
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  for (const type of BINARY_INPUT_TYPES) assert.ok(new RegExp(`These types take \`input_path\` only:[^.|]*\`${type}\``).test(readme), type);
 });

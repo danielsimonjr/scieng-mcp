@@ -1,29 +1,51 @@
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
   viewerPageHtml
-} from "../chunk-FPBOHPQQ.mjs";
+} from "../chunk-JBKDIZHK.mjs";
 import {
   render
-} from "../chunk-HH24FQLZ.mjs";
+} from "../chunk-YXOQ2FX4.mjs";
+import "../chunk-TJJ2QRZS.mjs";
+import "../chunk-XXEWVBTQ.mjs";
+import "../chunk-DTHFLPJE.mjs";
+import "../chunk-GSKMUKQ7.mjs";
+import "../chunk-SZK632VU.mjs";
+import "../chunk-EFQUZZHH.mjs";
+import "../chunk-DW5PAEF6.mjs";
+import "../chunk-KHJ5Y226.mjs";
+import "../chunk-PAU3QJ4L.mjs";
+import "../chunk-I6ZQJZNG.mjs";
+import "../chunk-ONTQKR6T.mjs";
+import "../chunk-A6TTJBHP.mjs";
 import "../chunk-CW455UDL.mjs";
-import "../chunk-3W6A7DA5.mjs";
+import "../chunk-M6UYHGQQ.mjs";
+import {
+  renderHtmlPage
+} from "../chunk-Z7Y2KJDW.mjs";
 import {
   THREE_MODULES
 } from "../chunk-WKEI7PO3.mjs";
-import {
-  renderHtmlPage
-} from "../chunk-J4WE5VJS.mjs";
-import "../chunk-XVKYXYIL.mjs";
-import "../chunk-AC2U55W2.mjs";
+import "../chunk-TZ3H5FX7.mjs";
+import "../chunk-FVSIYCRW.mjs";
+import "../chunk-JOADKYUH.mjs";
 import {
   readAsset
-} from "../chunk-XGWTATPC.mjs";
+} from "../chunk-NLA5H3K4.mjs";
 import {
   blockedWarnings,
   browserPathOf,
-  parsePngOptions
-} from "../chunk-24YWW4HU.mjs";
+  parseImageOptions,
+  rasterFormatOf
+} from "../chunk-PKXHKCPH.mjs";
+import "../chunk-WFPHQFV4.mjs";
 import "../chunk-GV4YAMIC.mjs";
+import "../chunk-IOXKHPU7.mjs";
+import "../chunk-M7ZXHFE6.mjs";
+import "../chunk-ZUYNBD2C.mjs";
+import "../chunk-HS5GHDOQ.mjs";
+import "../chunk-BM4YN4FG.mjs";
+import "../chunk-3HL2AKFT.mjs";
+import "../chunk-RMJ3GGDT.mjs";
 import {
   RenderError
 } from "../chunk-JNR7TRZQ.mjs";
@@ -45,23 +67,26 @@ function pinnedThree(assetsUrl) {
 }
 
 // node_modules/@danielsimonjr/sciengjs/dist/mesh/backend-png.js
-var PNG_KEYS = ["width", "height", "scale"];
+var PNG_KEYS = ["width", "height", "scale", "quality"];
 async function render2(request, deps = {}) {
   const pngOptions = {};
   const meshOptions = {};
   for (const [key, value] of Object.entries(request.options)) {
     (PNG_KEYS.includes(key) ? pngOptions : meshOptions)[key] = value;
   }
-  const size = parsePngOptions(pngOptions);
+  const format = rasterFormatOf(request.format);
+  const size = parseImageOptions(pngOptions, format, request.settings.maxMemoryMb);
   const browser = browserPathOf(request.settings.browser);
   const pinned = pinnedThree(request.settings.assetsUrl);
   const glb = await render({ ...request, options: meshOptions }, deps);
   const out = await renderHtmlPage({
     html: viewerPageHtml(glb.bytes, { title: `${request.type} model`, controls: false }),
-    format: "png",
+    format,
     width: size.width,
     height: size.height,
     scale: size.scale,
+    quality: size.quality,
+    maxMemoryMb: request.settings.maxMemoryMb,
     browser,
     timeoutMs: request.settings.timeoutMs,
     profileRemoveMs: request.settings.profileRemoveMs,
