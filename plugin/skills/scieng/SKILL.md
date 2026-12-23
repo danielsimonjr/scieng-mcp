@@ -60,6 +60,27 @@ Read the reference for the type before you write the source.
 | The structure of CS and scientific papers | `PAPERS.md` |
 | The reason for the HTML playground pattern | `Claude Code HTML Playground.md` |
 
+## Other files
+
+The `render` tool draws more file types than the commands name. Call `render` with `type`, `format` and `input_path`. The `capabilities` tool lists the output formats of each type.
+
+| Files | `type` |
+|---|---|
+| Processes and decisions | `bpmn`, `cmmn`, `dmn`, `scxml` |
+| Models and drawings | `modelica`, `sysml`, `dxf` |
+| 3D models and meshes | `step`, `iges`, `brep`, `cad`, `stl`, `glb`, `obj`, `3mf`, `usda`, `usdz` |
+| Chemistry | `smiles`, `mol` and `sdf` (structures); `xyz`, `pdb` and `cif` (3D viewer) |
+| Measurements | `csv`, `tsv`, `jcamp` (spectra), `touchstone` (network parameters), `fits` (astronomy), `cdf` (NASA CDF) |
+| Signals | `wavedrom` (WaveJSON), `vcd` (value change dump) |
+| Maps | `geojson`, `wkt`, `gpx` |
+| Networks and trees | `graphml`, `gexf`, `newick` |
+| Documents | `markdown` (with diagram blocks), `ipynb` (the engine never runs a cell), `html` |
+| Diagram and math source | `dot`, `mermaid`, `math`, `mathml`, `tikz`, `plot` |
+
+- A `cdf` plot needs the option `y`, which names the variables to draw. A `fits` file to `svg`, `pdf` or `html` needs a table in the file.
+- The formats `pdf`, `webp` and `jpeg` need a browser (`SCIENG_BROWSER`). So does `png` of a 3D type.
+- The format `json` gives the parsed source as data. Its fields can change in a minor release of the engine.
+
 ## Other tools
 
 - `render_html` takes typed blocks: `mermaid`, `dot`, `latex`, `plotly`, `wavedrom` and `raw-html`. The tool adds only the CDN imports that the blocks need. A `plotly` block is JSON `{"data": [...], "layout": {...}}`. A `plotly` block can set `static` to true. Then the engine draws the figure as inline SVG on this machine. The page does not load a Plotly script for the figure. Only a `plotly` block can set `static`. For other block types, the tool returns the error E_INPUT. A `raw-html` block goes into the page as it is, so put only content that you wrote into it.

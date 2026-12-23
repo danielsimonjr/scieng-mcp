@@ -1,9 +1,9 @@
 // Builds the plugin bundle into plugin/bundle/: the MCP server as index.mjs, the engine worker and its
 // two backends beside it, and the engine assets in assets/. Run from the repository root.
 import { build } from "esbuild";
-import { chmodSync, cpSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { chmodSync, cpSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,7 +38,8 @@ const banner =
 // The bundle is generated. Remove the old files first, so that no stale module stays behind.
 rmSync(OUT, { recursive: true, force: true });
 
-await build({
+const { metafile } = await build({
+  metafile: true,
   entryPoints: {
     index: join(ROOT, "src", "index.ts"),
     entry: join(engineDist, "worker", "entry.js"),
@@ -76,6 +77,37 @@ const manifoldDist = dirname(createRequire(join(engineRoot, "package.json")).res
 for (const [from, to] of [["manifold.wasm", "manifold.wasm"], ["LICENSE", "manifold-3d.LICENSE.txt"]]) {
   cpSync(join(manifoldDist, from), join(OUT, to));
 }
+
+/** The folder of the npm package that holds a file: the part of the path up to the package name, after the last node_modules. */
+function packageRoot(file) {
+  const parts = file.split(/[\\/]/);
+  const at = parts.lastIndexOf("node_modules");
+  if (at < 0) return undefined;
+  return parts.slice(0, at + (parts[at + 1].startsWith("@") ? 3 : 2)).join("/");
+}
+
+// The packages that ship no licence file, with the place of the licence text in the bundle. A package that is in neither
+// group stops the build.
+const LICENCE_ELSEWHERE = {
+  "@mathjax/mathjax-newcm-font": "The text is the Apache License 2.0 of the entry @mathjax/src.",
+  "@resvg/resvg-wasm": "The text is in assets/licenses/MPL-2.0.txt.",
+  "@viz-js/viz": "The text of the wrapper is in assets/licenses/MIT-viz-js.txt. The text of Graphviz is in assets/licenses/EPL-2.0.txt.",
+};
+
+// The bundle holds code of npm packages, so it ships the licence text of each one. The list comes from the inputs of the
+// build, and from the two packages whose WASM file the build copies. The order is by name and version.
+const roots = new Set(Object.keys(metafile.inputs).map(packageRoot).filter((r) => r !== undefined).map((r) => resolve(ROOT, r)));
+roots.add(resolve(packageRoot(occtDist)));
+roots.add(resolve(packageRoot(manifoldDist)));
+const licences = new Map();
+for (const root of roots) {
+  const { name, version, license } = JSON.parse(readFileSync(join(root, "package.json"), "utf-8"));
+  const file = readdirSync(root).filter((f) => /^(licen[cs]e|copying)/i.test(f)).sort()[0];
+  const text = file === undefined ? LICENCE_ELSEWHERE[name] : readFileSync(join(root, file), "utf-8").replace(/\r\n?/g, "\n").trim();
+  if (text === undefined) throw new Error(`${name} ${version} has no licence file: add the place of its licence text to LICENCE_ELSEWHERE`);
+  licences.set(`${name} ${version}`, `=== ${name} ${version} (${license ?? "see the text"}) ===\n\n${text}\n`);
+}
+writeFileSync(join(OUT, "THIRD_PARTY_LICENSES.txt"), [...licences.keys()].sort().map((key) => licences.get(key)).join("\n"));
 
 // Git stores each bundle file with mode 0644. This loop sets that mode on every file that the build writes.
 for (const rel of readdirSync(OUT, { recursive: true })) {

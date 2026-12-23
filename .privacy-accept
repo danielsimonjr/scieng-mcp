@@ -1,0 +1,2 @@
+email plugin/bundle/THIRD_PARTY_LICENSES.txt the copyright lines of the bundled npm packages, which their licences require word for word
+posix-home-path plugin/bundle/viz-*.mjs the default home folder constant of the Emscripten runtime inside @viz-js/viz, not a path of a machine

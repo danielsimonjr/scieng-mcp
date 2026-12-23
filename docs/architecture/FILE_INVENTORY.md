@@ -15,7 +15,7 @@ This report lists each source file that the map census finds, with a disposition
 | Disposition | Count | Meaning |
 | --- | --: | --- |
 | `reachable` | 11 | A `src`-area file that an entry root reaches. |
-| `build-entry` | 1 | A `src`-area file that is an entry root. |
+| `build-entry` | 1 | A `src`-area file that is an entry root, or an ambient `.d.ts` file that the compiler reads. |
 | `test-only` | 0 | A `src`-area file that only a test reaches. |
 | `orphan` | 3 | A `src`-area file that nothing reaches. Delete it, or wire it to a root. |
 | `test` | 17 | A file in a `test/` or `tests/` folder, or a `*.test.ts` or `*.spec.ts` file. |
@@ -47,7 +47,7 @@ This report lists each source file that the map census finds, with a disposition
 | `plugin/skills/scieng/engineering-patterns.ts` | (root) | src | orphan | 962 |
 | `plugin/skills/scieng/stubs/docx.d.ts` | (root) | src | orphan | 53 |
 | `scripts/block-network.mjs` | (root) | tools | tool | 37 |
-| `scripts/bundle.mjs` | (root) | tools | tool | 84 |
+| `scripts/bundle.mjs` | (root) | tools | tool | 116 |
 | `scripts/smoke-handshake.mjs` | (root) | tools | tool | 22 |
 | `smoke/render.smoke.ts` | (root) | src | orphan | 67 |
 | `src/engine-config.ts` | scieng-mcp | src | reachable | 35 |
@@ -62,14 +62,14 @@ This report lists each source file that the map census finds, with a disposition
 | `src/render-markdown.ts` | scieng-mcp | src | reachable | 249 |
 | `src/render-mermaid.ts` | scieng-mcp | src | reachable | 23 |
 | `src/tools.ts` | scieng-mcp | src | reachable | 361 |
-| `test/bundle-gate.test.ts` | (root) | tests | test | 299 |
+| `test/bundle-gate.test.ts` | (root) | tests | test | 328 |
 | `test/docs-latex.test.ts` | (root) | tests | test | 21 |
 | `test/engine-config.test.ts` | (root) | tests | test | 15 |
-| `test/engine-surface.test.ts` | (root) | tests | test | 176 |
+| `test/engine-surface.test.ts` | (root) | tests | test | 186 |
 | `test/html-to-markdown.test.ts` | (root) | tests | test | 212 |
 | `test/no-network.test.ts` | (root) | tests | test | 39 |
 | `test/ooxml-edit.test.ts` | (root) | tests | test | 212 |
-| `test/plugin-content.test.ts` | (root) | tests | test | 169 |
+| `test/plugin-content.test.ts` | (root) | tests | test | 185 |
 | `test/render-any.test.ts` | (root) | tests | test | 46 |
 | `test/render-dot.test.ts` | (root) | tests | test | 56 |
 | `test/render-html.test.ts` | (root) | tests | test | 350 |

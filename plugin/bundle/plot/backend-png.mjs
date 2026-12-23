@@ -2,27 +2,39 @@ import { createRequire as __createRequire } from 'node:module';import { fileURLT
 import {
   readScale,
   svgDocumentToPng
-} from "../chunk-WJZ4BCJV.mjs";
-import "../chunk-FPAFDKFY.mjs";
-import "../chunk-AX43IZZD.mjs";
-import "../chunk-XGWTATPC.mjs";
-import "../chunk-24YWW4HU.mjs";
+} from "../chunk-VOOB7U4K.mjs";
+import "../chunk-5UFIP6ZJ.mjs";
+import "../chunk-SJ36Y2OS.mjs";
+import "../chunk-M6UYHGQQ.mjs";
+import "../chunk-NLA5H3K4.mjs";
+import "../chunk-PKXHKCPH.mjs";
+import "../chunk-WFPHQFV4.mjs";
 import "../chunk-GV4YAMIC.mjs";
+import "../chunk-XZ2F7JX4.mjs";
 import {
-  plotToSvg,
-  readPlotOptions
-} from "../chunk-JAZ5X7H7.mjs";
-import "../chunk-5GOVO7M7.mjs";
+  plotInput
+} from "../chunk-C7TASSAH.mjs";
+import "../chunk-C4PLRLQU.mjs";
+import "../chunk-XM3NNCXG.mjs";
+import "../chunk-IOXKHPU7.mjs";
+import "../chunk-M7ZXHFE6.mjs";
+import "../chunk-ZUYNBD2C.mjs";
+import "../chunk-HS5GHDOQ.mjs";
+import {
+  plotToSvg
+} from "../chunk-BM4YN4FG.mjs";
+import "../chunk-3HL2AKFT.mjs";
+import "../chunk-RMJ3GGDT.mjs";
 import "../chunk-JNR7TRZQ.mjs";
 import "../chunk-OP543J2H.mjs";
 
 // node_modules/@danielsimonjr/sciengjs/dist/plot/backend-png.js
 async function render(request) {
-  const { lenient } = readPlotOptions(request.options, ["lenient", "scale"]);
+  const { source, lenient, warnings } = plotInput(request, ["lenient", "scale"], ["scale"]);
   const scale = readScale(request.options);
-  const result = plotToSvg(String(request.source), { lenient });
+  const result = plotToSvg(source, { lenient });
   const png = await svgDocumentToPng(result.svg, request, scale);
-  return { bytes: png.bytes, warnings: [...result.warnings, ...png.warnings ?? []] };
+  return { bytes: png.bytes, warnings: [...warnings, ...result.warnings, ...png.warnings ?? []] };
 }
 export {
   render

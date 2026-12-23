@@ -101,7 +101,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "render",
-    description: "Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the typed options of that pair, and the engine checks them against the pair. STEP, IGES and BREP are binary: give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.",
+    description: `Render any input type that the local sciengjs engine supports to a file. type and format name the pair. options holds the typed options of that pair, and the engine checks them against the pair. These types are binary: ${BINARY_INPUT_TYPES.join(", ")}. For a binary type, give input_path, not source. Returns {path, bytes, mime, backend, warnings}. An engine error returns its code.`,
     annotations: { readOnlyHint: false, destructiveHint: false },
     inputSchema: {
       type: "object",
@@ -319,7 +319,7 @@ export function makeHandlers(): Record<string, ToolHandler> {
       const format = pre.format;
       const options = (raw as { options?: Record<string, unknown> }).options;
       if ((BINARY_INPUT_TYPES as readonly string[]).includes(pre.type)) {
-        // A CAD file is bytes. It comes from input_path only, and the engine limit is the cap.
+        // A binary source comes from input_path only, and the engine limit is the cap.
         const a = RenderArgs.extend(RenderAnyExtra).strict().parse(raw ?? {});
         if (a.source !== undefined || a.input_path === undefined) throw new Error(`${pre.type} is a binary input type: give input_path, not source`);
         const { maxSourceBytes } = await loadConfig(engineConfig());

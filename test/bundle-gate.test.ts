@@ -21,6 +21,24 @@ const TEST_TIMEOUT_MS = 120_000;
 const REQUEST_TIMEOUT_MS = 60_000;
 const PACKAGE_ASSETS = join(dirname(createRequire(import.meta.url).resolve("@danielsimonjr/sciengjs/package.json")), "assets");
 
+const DOWNLOAD_ATTEMPTS = 3;
+const DOWNLOAD_TIMEOUT_MS = 60_000;
+
+/** Downloads a release asset. A stalled or failed attempt ends after its time limit, and the next attempt starts. */
+async function downloadAsset(url: string): Promise<Buffer> {
+  let last: unknown;
+  for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+      if (res.status !== 200) throw new Error(`status ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    } catch (error) {
+      last = error;
+    }
+  }
+  throw new Error(`the release asset ${url} is not reachable in ${DOWNLOAD_ATTEMPTS} attempts: ${String(last)}`);
+}
+
 /** The JavaScript files of a folder, relative to the folder. */
 const modulesOf = (folder: string): string[] =>
   (readdirSync(folder, { recursive: true }) as string[]).filter((f) => f.endsWith(".mjs"));
@@ -265,9 +283,7 @@ test("tikz renders from the built bundle with the TeX bundles in a local folder,
   const texDir = join(root, "tex");
   mkdirSync(texDir);
   const core = pins.find((p) => p.name === "core")!;
-  const res = await fetch(`https://github.com/danielsimonjr/sciengjs/releases/download/v${version}/${core.file}`);
-  assert.equal(res.status, 200, `the release asset ${core.file} of v${version} is not reachable`);
-  const bytes = Buffer.from(await res.arrayBuffer());
+  const bytes = await downloadAsset(`https://github.com/danielsimonjr/sciengjs/releases/download/v${version}/${core.file}`);
   assert.equal(sha256(bytes), core.sha256, "the release asset does not match the pinned hash of the engine");
   writeFileSync(join(texDir, core.file), bytes);
 
@@ -296,4 +312,17 @@ test("tikz renders from the built bundle with the TeX bundles in a local folder,
   }
   const log = existsSync(netLog) ? readFileSync(netLog, "utf-8") : "";
   assert.equal(log, "", "the bundle attempted a network request");
+});
+
+test("the bundle ships the licence text of each npm package whose code it holds", () => {
+  const text = readFileSync(join(BUNDLE, "THIRD_PARTY_LICENSES.txt"), "utf-8");
+  const headings = [...text.matchAll(/^=== (.+) (\S+) \((.+)\) ===$/gm)].map((m) => m[1]);
+  for (const name of ["openchemlib", "parse5", "entities", "@mathjax/src", "@viz-js/viz", "@resvg/resvg-wasm", "manifold-3d", "occt-import-js", "zod", "@modelcontextprotocol/server"]) {
+    assert.ok(headings.includes(name), `no licence entry for ${name}`);
+  }
+  assert.deepEqual(headings, [...headings].sort(), "the entries are in a fixed order");
+  const chem = text.slice(text.indexOf("=== openchemlib "));
+  assert.match(chem.slice(0, 3000), /Redistributions in binary form must reproduce the above copyright/);
+  for (const [, file] of text.matchAll(/is in (assets\/[\w./-]+\.txt)\./g)) assert.ok(existsSync(join(BUNDLE, file!)), file);
+  assert.match(text, /=== @resvg\/resvg-wasm \S+ \(MPL-2\.0\) ===\n\nThe text is in assets\/licenses\/MPL-2\.0\.txt\./);
 });

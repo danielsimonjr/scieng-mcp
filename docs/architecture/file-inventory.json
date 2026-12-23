@@ -47,7 +47,7 @@
       "package": "(root)",
       "area": "tools",
       "disposition": "tool",
-      "loc": 84
+      "loc": 116
     },
     {
       "file": "scripts/smoke-handshake.mjs",
@@ -152,7 +152,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 299
+      "loc": 328
     },
     {
       "file": "test/docs-latex.test.ts",
@@ -173,7 +173,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 176
+      "loc": 186
     },
     {
       "file": "test/html-to-markdown.test.ts",
@@ -201,7 +201,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 169
+      "loc": 185
     },
     {
       "file": "test/render-any.test.ts",
