@@ -183,3 +183,12 @@ test("each package version in the asset table of the plugin README is the instal
     assert.equal(version, installed, name);
   }
 });
+
+test("the plugin documents both model suffixes and the conversion tool", () => {
+  for (const file of [join(ROOT, "README.md"), join(PLUGIN, "README.md"), join(SKILL_DIR, "SKILL.md")]) {
+    const text = readFileSync(file, "utf8");
+    for (const name of ["convert_model", ".scng", ".scng.json"]) {
+      assert.ok(text.includes("`" + name + "`"), file + " omits " + name);
+    }
+  }
+});

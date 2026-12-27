@@ -2,9 +2,9 @@ metadata:
   name: scieng-mcp
   schemaVersion: 2.0.0
   language: typescript
-  totalFiles: 35
+  totalFiles: 40
   totalModules: 3
-  totalExports: 113
+  totalExports: 119
 modules:
   src:
     plugin/skills/scieng/engineering-patterns.ts:
@@ -89,6 +89,32 @@ modules:
             - renderLatex
           typeOnly: false
       exports: []
+    src/convert-model.ts:
+      externalDependencies:
+        - '@danielsimonjr/sciengjs'
+        - zod
+      nodeDependencies:
+        - node:crypto
+        - node:fs
+        - node:fs/promises
+        - node:path
+        - node:worker_threads
+      internalDependencies:
+        - file: vendor/model-files.mjs
+          imports:
+            - modelFileName
+            - modelFormatFromPath
+          typeOnly: false
+        - file: src/engine-config.ts
+          imports:
+            - engineConfig
+          typeOnly: false
+        - file: src/model-worker.ts
+          imports:
+            - ModelReply
+          typeOnly: true
+      exports:
+        - convertModel
     src/engine-config.ts:
       externalDependencies:
         - '@danielsimonjr/sciengjs'
@@ -143,6 +169,18 @@ modules:
             - dispatchTool
           typeOnly: false
       exports: []
+    src/model-worker.ts:
+      externalDependencies:
+        - '@danielsimonjr/sciengjs'
+      nodeDependencies:
+        - node:worker_threads
+      internalDependencies:
+        - file: vendor/model-files.mjs
+          imports:
+            - convertModelFile
+          typeOnly: false
+      exports:
+        - ModelReply
     src/ooxml-edit.ts:
       externalDependencies: []
       nodeDependencies:
@@ -295,6 +333,10 @@ modules:
             - renderAny
             - renderPlotSvg
           typeOnly: false
+        - file: src/convert-model.ts
+          imports:
+            - convertModel
+          typeOnly: false
         - file: src/render-dot.ts
           imports:
             - renderDotSource
@@ -338,6 +380,17 @@ modules:
         - dispatchTool
         - TOOLS
         - makeHandlers
+    vendor/model-files.mjs:
+      externalDependencies: []
+      nodeDependencies:
+        - node:crypto
+        - node:zlib
+      internalDependencies: []
+      exports:
+        - MODEL_FILE_FORMATS
+        - convertModelFile
+        - modelFileName
+        - modelFormatFromPath
   tools:
     scripts/block-network.mjs:
       externalDependencies: []
@@ -363,6 +416,16 @@ modules:
         - node:child_process
       internalDependencies: []
       exports: []
+    scripts/sync-model.mjs:
+      externalDependencies:
+        - esbuild
+      nodeDependencies:
+        - node:crypto
+        - node:fs
+        - node:path
+        - node:url
+      internalDependencies: []
+      exports: []
   tests:
     test/bundle-gate.test.ts:
       externalDependencies: []
@@ -377,6 +440,23 @@ modules:
         - node:test
         - node:url
       internalDependencies: []
+      exports: []
+    test/convert-model.test.ts:
+      externalDependencies:
+        - '@danielsimonjr/sciengjs'
+      nodeDependencies:
+        - node:assert/strict
+        - node:fs
+        - node:os
+        - node:path
+        - node:test
+      internalDependencies:
+        - file: src/tools.ts
+          imports:
+            - dispatchTool
+            - makeHandlers
+            - TOOLS
+          typeOnly: false
       exports: []
     test/docs-latex.test.ts:
       externalDependencies: []
@@ -632,21 +712,21 @@ modules:
           typeOnly: false
       exports: []
 statistics:
-  totalTypeScriptFiles: 35
-  totalSourceFiles: 35
+  totalTypeScriptFiles: 40
+  totalSourceFiles: 40
   totalModules: 3
-  totalLinesOfCode: 5691
-  totalExports: 113
+  totalLinesOfCode: 7675
+  totalExports: 119
   entryRoots: 1
-  reachableFiles: 12
+  reachableFiles: 15
   dormantFiles: 3
   orphanedFiles: 3
   testOnlyFiles: 0
   runtimeCircularDeps: 0
   typeOnlyCircularDeps: 0
-  totalTypeOnlyImports: 0
+  totalTypeOnlyImports: 1
   noImporterFileCount: 3
-  unusedExportsCount: 62
+  unusedExportsCount: 63
   circularDepsTruncated: false
   runtimeCyclicComponents: 0
   typeOnlyCyclicComponents: 0
@@ -654,7 +734,7 @@ statistics:
   typeOnlyFilesInCycles: 0
   totalClasses: 12
   totalInterfaces: 12
-  totalFunctions: 36
+  totalFunctions: 37
   totalTypeGuards: 0
   totalEnums: 0
   totalConstants: 15
@@ -662,7 +742,7 @@ statistics:
 reachability:
   roots:
     - src/index.ts
-  reachableCount: 12
+  reachableCount: 15
   dormantCount: 3
   orphaned:
     - plugin/skills/scieng/engineering-patterns.ts

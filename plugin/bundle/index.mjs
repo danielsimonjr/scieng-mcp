@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 import { createRequire as __createRequire } from 'node:module';import { fileURLToPath as __fileURLToPath } from 'node:url';import { dirname as __dirnameOf } from 'node:path';const require = __createRequire(import.meta.url);const __filename = __fileURLToPath(import.meta.url);const __dirname = __dirnameOf(__filename);
 import {
+  modelFileName,
+  modelFormatFromPath
+} from "./chunk-H4QV3P7R.mjs";
+import {
   serveBundles,
   texCoreFiles
 } from "./chunk-POL4KXZL.mjs";
@@ -25837,9 +25841,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
       return `${varKind} ${this.name}${rhs};` + _n;
     }
-    optimizeNames(names, constants) {
+    optimizeNames(names, constants2) {
       if (!names[this.name.str]) return;
-      if (this.rhs) this.rhs = optimizeExpr(this.rhs, names, constants);
+      if (this.rhs) this.rhs = optimizeExpr(this.rhs, names, constants2);
       return this;
     }
     get names() {
@@ -25856,9 +25860,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     render({ _n }) {
       return `${this.lhs} = ${this.rhs};` + _n;
     }
-    optimizeNames(names, constants) {
+    optimizeNames(names, constants2) {
       if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects) return;
-      this.rhs = optimizeExpr(this.rhs, names, constants);
+      this.rhs = optimizeExpr(this.rhs, names, constants2);
       return this;
     }
     get names() {
@@ -25917,8 +25921,8 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     optimizeNodes() {
       return `${this.code}` ? this : void 0;
     }
-    optimizeNames(names, constants) {
-      this.code = optimizeExpr(this.code, names, constants);
+    optimizeNames(names, constants2) {
+      this.code = optimizeExpr(this.code, names, constants2);
       return this;
     }
     get names() {
@@ -25944,12 +25948,12 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       }
       return nodes.length > 0 ? this : void 0;
     }
-    optimizeNames(names, constants) {
+    optimizeNames(names, constants2) {
       const { nodes } = this;
       let i = nodes.length;
       while (i--) {
         const n = nodes[i];
-        if (n.optimizeNames(names, constants)) continue;
+        if (n.optimizeNames(names, constants2)) continue;
         subtractNames(names, n.names);
         nodes.splice(i, 1);
       }
@@ -25996,11 +26000,11 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       if (cond === false || !this.nodes.length) return void 0;
       return this;
     }
-    optimizeNames(names, constants) {
+    optimizeNames(names, constants2) {
       var _a3;
-      this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants);
-      if (!(super.optimizeNames(names, constants) || this.else)) return;
-      this.condition = optimizeExpr(this.condition, names, constants);
+      this.else = (_a3 = this.else) === null || _a3 === void 0 ? void 0 : _a3.optimizeNames(names, constants2);
+      if (!(super.optimizeNames(names, constants2) || this.else)) return;
+      this.condition = optimizeExpr(this.condition, names, constants2);
       return this;
     }
     get names() {
@@ -26022,9 +26026,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     render(opts) {
       return `for(${this.iteration})` + super.render(opts);
     }
-    optimizeNames(names, constants) {
-      if (!super.optimizeNames(names, constants)) return;
-      this.iteration = optimizeExpr(this.iteration, names, constants);
+    optimizeNames(names, constants2) {
+      if (!super.optimizeNames(names, constants2)) return;
+      this.iteration = optimizeExpr(this.iteration, names, constants2);
       return this;
     }
     get names() {
@@ -26059,9 +26063,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     render(opts) {
       return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
     }
-    optimizeNames(names, constants) {
-      if (!super.optimizeNames(names, constants)) return;
-      this.iterable = optimizeExpr(this.iterable, names, constants);
+    optimizeNames(names, constants2) {
+      if (!super.optimizeNames(names, constants2)) return;
+      this.iterable = optimizeExpr(this.iterable, names, constants2);
       return this;
     }
     get names() {
@@ -26100,11 +26104,11 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       (_b = this.finally) === null || _b === void 0 || _b.optimizeNodes();
       return this;
     }
-    optimizeNames(names, constants) {
+    optimizeNames(names, constants2) {
       var _a3, _b;
-      super.optimizeNames(names, constants);
-      (_a3 = this.catch) === null || _a3 === void 0 || _a3.optimizeNames(names, constants);
-      (_b = this.finally) === null || _b === void 0 || _b.optimizeNames(names, constants);
+      super.optimizeNames(names, constants2);
+      (_a3 = this.catch) === null || _a3 === void 0 || _a3.optimizeNames(names, constants2);
+      (_b = this.finally) === null || _b === void 0 || _b.optimizeNames(names, constants2);
       return this;
     }
     get names() {
@@ -26353,7 +26357,7 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
   function addExprNames(names, from) {
     return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
   }
-  function optimizeExpr(expr, names, constants) {
+  function optimizeExpr(expr, names, constants2) {
     if (expr instanceof code_1.Name) return replaceName(expr);
     if (!canOptimize(expr)) return expr;
     return new code_1._Code(expr._items.reduce((items, c) => {
@@ -26363,13 +26367,13 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       return items;
     }, []));
     function replaceName(n) {
-      const c = constants[n.str];
+      const c = constants2[n.str];
       if (c === void 0 || names[n.str] !== 1) return n;
       delete names[n.str];
       return c;
     }
     function canOptimize(e) {
-      return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants[c.str] !== void 0);
+      return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants2[c.str] !== void 0);
     }
   }
   function subtractNames(names, from) {
@@ -36007,9 +36011,9 @@ function runInWorker(job, limits) {
       stopWorker(worker, terminateWaitMs).then((exitCode) => {
         limits.onWorkerExit?.({ exitCode });
       }).then(() => reapJob(jobDir, reapWaitMs, reapDeps()).then(async (problems) => {
-        const open2 = await waitForExits(browsers, Date.now() + reapWaitMs);
-        if (open2.length > 0)
-          problems.push(`the parent read no exit of the browsers ${open2.join(", ")}`);
+        const open3 = await waitForExits(browsers, Date.now() + reapWaitMs);
+        if (open3.length > 0)
+          problems.push(`the parent read no exit of the browsers ${open3.join(", ")}`);
         return problems;
       }).then(action, (err) => {
         action([`the reap threw: ${messageOf(err)}`]);
@@ -36436,6 +36440,115 @@ var MERMAID_FORMATS = ["svg", "png", "pdf"];
 async function renderMermaidSource(source, output2, format, options) {
   const { bytes, warnings } = await renderAny("mermaid", format, source, output2, options);
   return { bytes, warnings };
+}
+
+// src/convert-model.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { constants } from "node:fs";
+import { link, mkdir, open as open2, unlink } from "node:fs/promises";
+import { dirname as dirname2, join as join3 } from "node:path";
+import { Worker as Worker2 } from "node:worker_threads";
+var modelArgs = external_exports.object({
+  source: external_exports.string().min(1).optional(),
+  input_path: external_exports.string().min(1).optional(),
+  output_path: external_exports.string().min(1).optional(),
+  format: external_exports.enum(["model", "scng"]).optional()
+}).strict();
+function formatOf(path) {
+  const format = modelFormatFromPath(path);
+  if (!format) throw new RenderError("E_INPUT", "The model file must end in .scng or .scng.json");
+  return format;
+}
+function checkSize(size, max) {
+  if (size > max) throw new RenderError("E_LIMIT", `Model input has ${size} bytes (max ${max})`);
+}
+async function readSource2(path, max) {
+  const file2 = await open2(path, constants.O_RDONLY | constants.O_NONBLOCK);
+  try {
+    const stat = await file2.stat();
+    if (!stat.isFile()) throw new RenderError("E_INPUT", "input_path must name a regular file");
+    checkSize(stat.size, max);
+    const source = new Uint8Array(stat.size);
+    let offset = 0;
+    while (offset < source.length) {
+      const { bytesRead } = await file2.read(source, offset, source.length - offset);
+      if (!bytesRead) break;
+      offset += bytesRead;
+    }
+    if (offset !== source.length || (await file2.stat()).size !== offset) {
+      throw new RenderError("E_INPUT", "The size of the model file changed during the read");
+    }
+    return source;
+  } finally {
+    await file2.close();
+  }
+}
+async function writeNew(path, bytes) {
+  const dir = dirname2(path);
+  await mkdir(dir, { recursive: true });
+  const tmp = join3(dir, `.${randomUUID2()}.tmp`);
+  const file2 = await open2(tmp, "wx", 384);
+  try {
+    try {
+      await file2.writeFile(bytes);
+    } finally {
+      await file2.close();
+    }
+    await link(tmp, path);
+  } catch (err) {
+    if (err.code === "EEXIST") throw new RenderError("E_INPUT", "output_path already exists");
+    throw err;
+  } finally {
+    await unlink(tmp);
+  }
+}
+function convert(inputPath, source, format, config2) {
+  const entry = new URL(import.meta.url.endsWith(".ts") ? "./model-worker.ts" : "./model-worker.mjs", import.meta.url);
+  return new Promise((resolve, reject) => {
+    const worker = new Worker2(entry, {
+      workerData: { inputPath, source, format },
+      transferList: typeof source === "string" ? [] : [source.buffer],
+      resourceLimits: { maxOldGenerationSizeMb: config2.maxMemoryMb }
+    });
+    let replied = false;
+    const timer = setTimeout(() => {
+      reject(new RenderError("E_TIMEOUT", "Model conversion timed out"));
+      void worker.terminate();
+    }, config2.timeoutMs);
+    worker.once("message", (reply) => {
+      replied = true;
+      if (reply.ok) resolve(reply.result);
+      else reject(new RenderError(reply.code, reply.message));
+    });
+    worker.once("error", (err) => {
+      reject(new RenderError(err.code === "ERR_WORKER_OUT_OF_MEMORY" ? "E_LIMIT" : "E_INTERNAL", err.message));
+    });
+    worker.once("exit", () => {
+      clearTimeout(timer);
+      if (!replied) reject(new RenderError("E_INTERNAL", "Model worker exited without a result"));
+    });
+  });
+}
+async function convertModel(raw) {
+  const args = modelArgs.parse(raw);
+  if (args.source === void 0 === (args.input_path === void 0)) {
+    throw new RenderError("E_INPUT", "Provide exactly one of source or input_path");
+  }
+  if (args.source !== void 0 && !args.output_path) {
+    throw new RenderError("E_INPUT", "An inline model requires output_path");
+  }
+  const input2 = args.input_path ?? "input.scng.json";
+  const from = formatOf(input2);
+  const format = args.output_path ? formatOf(args.output_path) : args.format ?? (from === "model" ? "scng" : "model");
+  if (args.format && args.format !== format) throw new RenderError("E_INPUT", "format and output_path disagree");
+  const path = args.output_path ?? modelFileName(input2, format);
+  if (path === args.input_path) throw new RenderError("E_INPUT", "output_path must differ from input_path");
+  const config2 = await loadConfig2(engineConfig());
+  if (args.source !== void 0) checkSize(Buffer.byteLength(args.source), config2.maxSourceBytes);
+  const source = args.source ?? await readSource2(input2, config2.maxSourceBytes);
+  const result2 = await convert(input2, source, format, config2);
+  await writeNew(path, result2.bytes);
+  return { path, bytes: result2.bytes.byteLength, format: result2.format, mime: result2.mime, warnings: result2.warnings };
 }
 
 // src/render-dot.ts
@@ -37005,8 +37118,8 @@ function applyEdits(documentXmlPath, replacements, preserveSpace = true) {
 
 // src/render-markdown.ts
 import { existsSync, linkSync, mkdirSync as mkdirSync2, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
-import { randomUUID as randomUUID2 } from "node:crypto";
-import { basename as basename2, dirname as dirname2, extname as extname4, isAbsolute, join as join3 } from "node:path";
+import { randomUUID as randomUUID3 } from "node:crypto";
+import { basename as basename2, dirname as dirname3, extname as extname4, isAbsolute, join as join4 } from "node:path";
 var DEVICE_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 function assetFilePath(dir, name) {
   if (name === "") throw new Error("asset name must not be empty");
@@ -37016,7 +37129,7 @@ function assetFilePath(dir, name) {
   if (DEVICE_NAME.test(name)) throw new Error(`asset name must not be a device name: ${name}`);
   if (/[. ]$/.test(name)) throw new Error("asset name must not end in a dot or a space");
   if (isAbsolute(name)) throw new Error("asset name must not be an absolute path");
-  return join3(dir, name);
+  return join4(dir, name);
 }
 function numbered(name, n) {
   if (n === 1) return name;
@@ -37055,16 +37168,16 @@ function rewriteRun(md, map2) {
       continue;
     }
     if (c === "!" && md[i + 1] === "[") {
-      const link = /^!\[((?:\\.|[^\\\]])*)\]\(([ \t]*)(<(?:\\.|[^\\<>\n])*>|[^\s()<>]+)/.exec(md.slice(i));
-      if (link) {
-        const raw = link[3];
+      const link2 = /^!\[((?:\\.|[^\\\]])*)\]\(([ \t]*)(<(?:\\.|[^\\<>\n])*>|[^\s()<>]+)/.exec(md.slice(i));
+      if (link2) {
+        const raw = link2[3];
         const bracketed = raw.startsWith("<");
         const dest = bracketed ? raw.slice(1, -1) : raw;
         const next = map2.get(dest);
-        const after = md[i + link[0].length];
+        const after = md[i + link2[0].length];
         if (next !== void 0 && (after === ")" || after === " " || after === "	" || after === "\n")) {
-          out += `![${link[1]}](${link[2]}${bracketed ? `<${next}>` : next}`;
-          i += link[0].length;
+          out += `![${link2[1]}](${link2[2]}${bracketed ? `<${next}>` : next}`;
+          i += link2[0].length;
           continue;
         }
       }
@@ -37122,18 +37235,18 @@ async function htmlToMarkdownFile(a, engine = render, fs = realFs) {
     },
     engineConfig()
   );
-  const dir = dirname2(a.output_path);
+  const dir = dirname3(a.output_path);
   const assets = res.assets ?? [];
   for (const asset of assets) assetFilePath(dir, asset.name);
   const text = new TextDecoder().decode(res.bytes);
   mkdirSync2(dir, { recursive: true });
   const created = [];
-  const tmp = join3(dir, `.${basename2(a.output_path)}.${randomUUID2()}.tmp`);
+  const tmp = join4(dir, `.${basename2(a.output_path)}.${randomUUID3()}.tmp`);
   const renames = /* @__PURE__ */ new Map();
   const taken = /* @__PURE__ */ new Set();
   const plan = assets.map((asset) => {
     let n = 1;
-    while (taken.has(numbered(asset.name, n)) || existsSync(join3(dir, numbered(asset.name, n)))) n++;
+    while (taken.has(numbered(asset.name, n)) || existsSync(join4(dir, numbered(asset.name, n)))) n++;
     taken.add(numbered(asset.name, n));
     return n;
   });
@@ -37151,7 +37264,7 @@ async function htmlToMarkdownFile(a, engine = render, fs = realFs) {
       let n = plan[i];
       for (; ; ) {
         const name = numbered(asset.name, n);
-        const target = join3(dir, name);
+        const target = join4(dir, name);
         try {
           fs.writeFile(target, asset.bytes, { flag: "wx" });
         } catch (e) {
@@ -37260,6 +37373,21 @@ var TOOLS = [
         options: RENDER_OPTIONS_SCHEMA
       },
       required: ["type", "format"],
+      additionalProperties: false
+    }
+  },
+  {
+    name: "convert_model",
+    description: "Convert a Scieng Universal Model locally between .scng (binary) and .scng.json (UTF-8 JSON). Give exactly one of input_path or source. Inline JSON requires output_path. A file defaults to the other format in the same folder. The tool writes a new file only and returns {path, bytes, format, mime, warnings}.",
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: { type: "string", minLength: 1, description: "Inline Scieng model JSON text." },
+        input_path: { type: "string", minLength: 1, description: "Path to a .scng or .scng.json file." },
+        output_path: { type: "string", minLength: 1, description: "New file path. Its extension selects the output format." },
+        format: { type: "string", enum: ["scng", "model"], description: "scng for .scng or model for .scng.json. Must agree with output_path." }
+      },
       additionalProperties: false
     }
   },
@@ -37451,6 +37579,7 @@ function makeHandlers() {
       const { code, out } = resolveRenderIo(raw, RenderAnyExtra, `.${format}`);
       return JSON.stringify(await renderAny(pre.type, format, code, out, options));
     },
+    convert_model: async (raw) => JSON.stringify(await convertModel(raw)),
     render_dot: sourceRenderHandler(DotFormat, renderDotSource, "render_dot"),
     capabilities: async (raw) => {
       NoArgs.parse(raw ?? {});
@@ -37483,7 +37612,7 @@ function makeHandlers() {
 }
 
 // src/index.ts
-var VERSION = true ? "1.2.1" : "0.0.0-dev";
+var VERSION = true ? "1.3.0" : "0.0.0-dev";
 var server = new Server(
   { name: "scieng-mcp", version: VERSION },
   { capabilities: { tools: {} } }

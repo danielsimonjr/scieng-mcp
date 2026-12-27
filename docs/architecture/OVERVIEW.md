@@ -2,27 +2,27 @@
 
 ## Summary
 
-scieng-mcp is a Model Context Protocol (MCP) server. The server runs as a child process of an MCP client. The server exchanges JSON messages over standard input and standard output. The server exposes seven tools.
+scieng-mcp is a Model Context Protocol (MCP) server. The server runs as a child process of an MCP client. The server exchanges JSON messages over standard input and standard output. The server exposes nine tools.
 
-Four tools render diagram or formula source to an image file. One tool builds an HTML page from typed blocks. One tool replaces text in an unpacked Word document. The seventh tool reports the render pairs of the local engine.
+Four tools render diagram or formula source to an image file. One tool builds an HTML page from typed blocks. One tool replaces text in an unpacked Word document. The other tools report the pairs of the local engine, convert HTML to Markdown and convert Scieng model files.
 
-The server runs on Node.js 24 or later. Its runtime entry is the committed bundle `plugin/bundle/index.mjs`. The bundle needs no `node_modules` folder. The same repository holds the Claude Code plugin that installs the server. The plugin adds eight slash commands and one skill. Development uses Bun. The lockfile is `bun.lock`.
+The server runs on Node.js 24 or later. Its runtime entry is the committed bundle `plugin/bundle/index.mjs`. The bundle needs no `node_modules` folder. The same repository holds the Claude Code plugin that installs the server. The plugin adds twelve slash commands and one skill. Development uses Bun. The lockfile is `bun.lock`.
 
 ## Key metrics
 
-The census is the list of code files in [FILE_INVENTORY.md](FILE_INVENTORY.md). The census lists 35 files and no file of `plugin/bundle/`.
+The census is the list of code files in [FILE_INVENTORY.md](FILE_INVENTORY.md). The census lists 40 files and no file of `plugin/bundle/`.
 
 | Metric | Value | Scope | Source |
 |---|---|---|---|
-| `totalSourceFiles` | 35 | The census. | `dependency-graph.json` |
-| `totalLinesOfCode` | 5594 | The census. | `dependency-graph.json` |
-| `totalExports` | 113 | The census. See `dependency-graph.json` for the count per file. | `dependency-graph.json` |
+| `totalSourceFiles` | 40 | The census. | `dependency-graph.json` |
+| `totalLinesOfCode` | 7675 | The census. | `dependency-graph.json` |
+| `totalExports` | 119 | The census. See `dependency-graph.json` for the count per file. | `dependency-graph.json` |
 | `runtimeCircularDeps` | 0 | Runtime import cycles in the census. | `dependency-graph.json` |
 | `typeOnlyCircularDeps` | 0 | Type-only import cycles in the census. | `dependency-graph.json` |
-| Tools | 6 | The `TOOLS` array in `src/tools.ts`. | Direct search. Not a `repo-tools` metric. |
-| Test cases | 160 | The `test(` calls at the first column in the fifteen files of `test/`. | Direct count. Not a `repo-tools` metric. |
+| Tools | 9 | The `TOOLS` array in `src/tools.ts`. | Direct search. Not a `repo-tools` metric. |
+| Test cases | 228 | The `test(` calls at the first column in the eighteen files of `test/`. | Direct count. Not a `repo-tools` metric. |
 
-The 45 exports in `src/` are the declarations that start at the first column of a file in `src/`. The `src/index.ts` module exports nothing.
+The 65 exports in `src/` are the declarations that start at the first column of a file in `src/`. The `src/index.ts` module exports nothing.
 
 ## Directory structure
 
@@ -54,6 +54,8 @@ The line counts of the five code folders (`src/`, `test/`, `scripts/`, `smoke/` 
 |---|---|---|---|
 | `render_mermaid` | One SVG, PNG or PDF file | sciengjs engine, local | Renders Mermaid diagram source. |
 | `render` | One file of any supported type and format | sciengjs engine, local | Renders any input type the engine supports. |
+| `convert_model` | One new `.scng` or `.scng.json` file | None | Converts a model in a local worker. |
+| `html_to_markdown` | Markdown and assets | Local engine | Converts HTML to Markdown. |
 | `render_dot` | One SVG or PNG file | None. The engine runs on this machine. | Renders Graphviz DOT source. |
 | `render_latex` | One SVG, PNG or PDF file | The sciengjs engine, on this machine | Renders LaTeX math and the math blocks of a document. |
 | `render_html` | One HTML file | None at render time. The browser loads the pinned files when the page opens. | Builds one page from typed blocks. |
@@ -95,7 +97,7 @@ Each command runs one package script. `typecheck` runs `tsc --noEmit`. `test` ru
 
 - Three files have no importer: `plugin/skills/scieng/engineering-patterns.ts`, `plugin/skills/scieng/stubs/docx.d.ts` and `smoke/render.smoke.ts`. The first two are reference files for the skill. The third runs on demand. The census classifies all three as orphaned. The classification is correct for a static import graph. The classification does not show intent.
 - Five exports have no importer outside their own module: `HttpOptions`, `Block`, `BlockType`, `EditResult` and `ToolResult`. Each is a type declaration.
-- The package entry module, `plugin/bundle/index.mjs`, exports nothing. Thus the removal of a `src/` export changes no package API. The public surface is the set of seven tools. Removing a tool is a breaking change for each client that calls it. See [API.md](API.md).
+- The package entry module, `plugin/bundle/index.mjs`, exports nothing. Thus the removal of a `src/` export changes no package API. The public surface is the set of nine tools. Removing a tool is a breaking change for each client that calls it. See [API.md](API.md).
 
 ## Related documentation
 
@@ -114,8 +116,8 @@ Regenerate: `repo-tools map . --out=docs/architecture` · Check: `repo-tools che
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 35 | dependency-graph.json |
-| totalLinesOfCode | 5691 | dependency-graph.json |
-| totalExports | 113 | dependency-graph.json |
+| totalSourceFiles | 40 | dependency-graph.json |
+| totalLinesOfCode | 7675 | dependency-graph.json |
+| totalExports | 119 | dependency-graph.json |
 | runtimeCircularDeps | 0 | dependency-graph.json |
 | typeOnlyCircularDeps | 0 | dependency-graph.json |

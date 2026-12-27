@@ -8,16 +8,16 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Source Files | 14 |
-| Total Test Files | 17 |
+| Total Source Files | 17 |
+| Total Test Files | 18 |
 | Source Files with Tests | 11 |
-| Source Files without Tests | 3 |
-| Coverage (raw, direct-import) | **78.6%** |
+| Source Files without Tests | 6 |
+| Coverage (raw, direct-import) | **64.7%** |
 ---
 
 ## Source Files Not Imported By A Test
 
-The following 3 source files are not directly imported by any test file:
+The following 6 source files are not directly imported by any test file:
 
 ### skills/
 
@@ -26,7 +26,10 @@ The following 3 source files are not directly imported by any test file:
 ### root/
 
 - `smoke/render.smoke.ts`
+- `src/convert-model.ts`
 - `src/index.ts`
+- `src/model-worker.ts`
+- `vendor/model-files.mjs`
 
 ---
 
@@ -44,7 +47,7 @@ The following 3 source files are not directly imported by any test file:
 | `src/render-lib.ts` | `render-lib.test.ts` |
 | `src/render-markdown.ts` | `html-to-markdown.test.ts` |
 | `src/render-mermaid.ts` | `render-mermaid.test.ts` |
-| `src/tools.ts` | `engine-surface.test.ts`, `html-to-markdown.test.ts`, `plugin-content.test.ts`, `render-html.test.ts`, `tools.test.ts` |
+| `src/tools.ts` | `convert-model.test.ts`, `engine-surface.test.ts`, `html-to-markdown.test.ts`, `plugin-content.test.ts`, `render-html.test.ts`, `tools.test.ts` |
 
 ---
 
@@ -53,6 +56,7 @@ The following 3 source files are not directly imported by any test file:
 | Test File | Imports from Source |
 |-----------|---------------------|
 | `test/bundle-gate.test.ts` | 0 files |
+| `test/convert-model.test.ts` | 1 files |
 | `test/docs-latex.test.ts` | 0 files |
 | `test/engine-config.test.ts` | 1 files |
 | `test/engine-surface.test.ts` | 3 files |

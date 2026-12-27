@@ -1,6 +1,6 @@
 ---
 name: scieng
-description: "Write, fix and render science and engineering diagrams and documents. Diagrams: Mermaid (flowchart, sequence, class, state, ER, gantt, mindmap, timeline), Graphviz DOT, LaTeX math, WaveDrom timing, Plotly charts (Bode, step response, pole-zero, FFT) and SVG circuit schematics, as SVG files or self-contained HTML pages. Also LaTeX papers (algorithms, theorems, BibTeX, ACM, IEEE and NeurIPS classes, conversion to DOCX or PDF) and engineering Word documents (part numbers, revision and approval blocks, ATP and ESS procedures, MIL-STD warnings, SI units). Use when someone asks for a diagram, chart, timing diagram, schematic or equation image, when Mermaid, DOT or LaTeX gives a syntax or compile error, or when a technical paper or Word document needs its layout. Also TikZ pictures, SysML v2 views, CAD parts and STEP models, drawn on this machine. The commands /scieng-mcp:mermaid, dot, latex, wavedrom, plot, circuit, tikz, sysml, cad, step, markdown and playground run one type each."
+description: "Write, fix and render science and engineering diagrams and documents. Diagrams: Mermaid (flowchart, sequence, class, state, ER, gantt, mindmap, timeline), Graphviz DOT, LaTeX math, WaveDrom timing, Plotly charts (Bode, step response, pole-zero, FFT) and SVG circuit schematics, as SVG files or self-contained HTML pages. Also LaTeX papers (algorithms, theorems, BibTeX, ACM, IEEE and NeurIPS classes, conversion to DOCX or PDF) and engineering Word documents (part numbers, revision and approval blocks, ATP and ESS procedures, MIL-STD warnings, SI units). Use for a diagram, chart, timing diagram, schematic or equation image, when Mermaid, DOT or LaTeX gives a syntax or compile error, or when a technical paper or Word document needs its layout. Draw TikZ, SysML v2, CAD and STEP models locally. Convert .scng and .scng.json files. The commands /scieng-mcp:mermaid, dot, latex, wavedrom, plot, circuit, tikz, sysml, cad, step, markdown and playground run one type each."
 ---
 
 # Science and engineering authoring
@@ -59,6 +59,14 @@ Read the reference for the type before you write the source.
 | Engineering Word documents (invoke `document-skills:docx` first) | `ENGINEERING-DOCX.md` |
 | The structure of CS and scientific papers | `PAPERS.md` |
 | The reason for the HTML playground pattern | `Claude Code HTML Playground.md` |
+
+## Scieng Universal Model files
+
+Use `convert_model` for `.scng` (binary) and `.scng.json` (UTF-8 text).
+Give `input_path` to switch formats in the same folder. For example, `{"input_path":"sensor.scng.json"}` writes `sensor.scng`.
+For inline model JSON, give `source` and a new `output_path`. Its extension selects the format.
+Use a new name when the destination exists. Keep binary data in the container.
+Check the returned path, byte count and warnings. The conversion runs locally.
 
 ## Other files
 

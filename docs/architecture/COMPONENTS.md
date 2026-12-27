@@ -7,7 +7,9 @@ This document describes the modules of `src/`. For each module, it gives the job
 | Module | Job | Exports | Imports from `src/` | Test file |
 |---|---|---|---|---|
 | `src/index.ts` | Starts the server on standard input and standard output. | 0 | `src/tools.ts` | None. The bundle gate starts the bundle. |
-| `src/tools.ts` | Defines the eight tools. Checks the arguments and dispatches each call. | 5 | Every renderer, `src/engine-options.ts`, `src/render-lib.ts`, `src/engine-config.ts` | `test/tools.test.ts` |
+| `src/tools.ts` | Defines the nine tools. Checks the arguments and dispatches each call. | 5 | Every renderer, `src/engine-options.ts`, `src/render-lib.ts`, `src/engine-config.ts` | `test/tools.test.ts` |
+| `src/convert-model.ts` | Checks paths, runs the model worker and writes a new file. | 1 | Engine config and model worker | `test/convert-model.test.ts` |
+| `src/model-worker.ts` | Converts a model in memory. | 1 type | Model file module in `vendor/` | `test/bundle-gate.test.ts` |
 | `src/render-lib.ts` | Shared helpers. HTTP with retries, bounded reads, output writes, output paths and a concurrency limit. | 7 | None | `test/render-lib.test.ts` |
 | `src/render-mermaid.ts` | Renders Mermaid source to SVG, PNG or PDF through the sciengjs engine. | 3 | `@danielsimonjr/sciengjs`, `src/render-any.ts` | `test/render-mermaid.test.ts` |
 | `src/render-any.ts` | Renders any engine input type and output format. | 2 | `@danielsimonjr/sciengjs`, `src/render-lib.ts`, `src/engine-config.ts` | `test/render-any.test.ts` |
@@ -36,7 +38,7 @@ Exports: none.
 
 ## src/tools.ts
 
-Job: defines the seven tools, checks their arguments, runs the handlers, and maps each failure to an error result.
+Job: defines the nine tools, checks their arguments, runs the handlers, and maps each failure to an error result.
 
 ```ts
 export type ToolHandler = (raw: unknown) => Promise<string>;
@@ -65,7 +67,7 @@ Behaviour:
 - A successful handler returns its text in one text item of the result.
 - A handler that throws writes one line to standard error. The result holds a JSON body with `status` set to `error`.
 - `makeHandlers` returns one handler for each tool name.
-- `TOOLS` holds the seven tool definitions. Each definition holds a name, a description, the annotations and the JSON Schema of its input. [API.md](API.md) lists the schemas.
+- `TOOLS` holds the nine tool definitions. Each definition holds a name, a description, the annotations and the JSON Schema of its input. [API.md](API.md) lists the schemas.
 
 Internal parts:
 
@@ -364,6 +366,6 @@ Regenerate: `repo-tools map . --out=docs/architecture` · Check: `repo-tools che
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 35 | dependency-graph.json |
+| totalSourceFiles | 40 | dependency-graph.json |
 | runtimeCircularDeps | 0 | dependency-graph.json |
 | typeOnlyCircularDeps | 0 | dependency-graph.json |

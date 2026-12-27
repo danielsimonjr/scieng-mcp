@@ -1,26 +1,29 @@
 {
   "metadata": {
-    "totalSourceFiles": 14,
-    "totalTestFiles": 17,
+    "totalSourceFiles": 17,
+    "totalTestFiles": 18,
     "testedCount": 11,
-    "untestedCount": 3,
-    "coveragePercent": "78.6",
+    "untestedCount": 6,
+    "coveragePercent": "64.7",
     "effectiveCoverage": {
       "policyLoaded": false,
-      "activeFiles": 14,
+      "activeFiles": 17,
       "testedActive": 11,
-      "activeUntested": 3,
+      "activeUntested": 6,
       "excludedTotal": 0,
-      "percent": "78.6",
+      "percent": "64.7",
       "breakdown": {
-        "active_untested": 3
+        "active_untested": 6
       }
     }
   },
   "untestedFiles": [
     "plugin/skills/scieng/engineering-patterns.ts",
     "smoke/render.smoke.ts",
-    "src/index.ts"
+    "src/convert-model.ts",
+    "src/index.ts",
+    "src/model-worker.ts",
+    "vendor/model-files.mjs"
   ],
   "testedFiles": [
     "src/engine-config.ts",
@@ -38,6 +41,7 @@
   "coverageMap": {
     "plugin/skills/scieng/engineering-patterns.ts": [],
     "smoke/render.smoke.ts": [],
+    "src/convert-model.ts": [],
     "src/engine-config.ts": [
       "test/engine-config.test.ts",
       "test/engine-surface.test.ts"
@@ -46,6 +50,7 @@
       "test/engine-surface.test.ts"
     ],
     "src/index.ts": [],
+    "src/model-worker.ts": [],
     "src/ooxml-edit.ts": [
       "test/ooxml-edit.test.ts"
     ],
@@ -71,15 +76,20 @@
       "test/render-mermaid.test.ts"
     ],
     "src/tools.ts": [
+      "test/convert-model.test.ts",
       "test/engine-surface.test.ts",
       "test/html-to-markdown.test.ts",
       "test/plugin-content.test.ts",
       "test/render-html.test.ts",
       "test/tools.test.ts"
-    ]
+    ],
+    "vendor/model-files.mjs": []
   },
   "testToSourceMap": {
     "test/bundle-gate.test.ts": [],
+    "test/convert-model.test.ts": [
+      "src/tools.ts"
+    ],
     "test/docs-latex.test.ts": [],
     "test/engine-config.test.ts": [
       "src/engine-config.ts"
@@ -135,7 +145,19 @@
       "category": null
     },
     {
+      "file": "src/convert-model.ts",
+      "category": null
+    },
+    {
       "file": "src/index.ts",
+      "category": null
+    },
+    {
+      "file": "src/model-worker.ts",
+      "category": null
+    },
+    {
+      "file": "vendor/model-files.mjs",
       "category": null
     }
   ]
