@@ -27,6 +27,20 @@ Give each command a description or the path of a source file. Example:
 /scieng-mcp:plot the Bode plot of G(s) = 10 / (s (s + 1) (s + 10))
 ```
 
+## Scieng Universal Model files
+
+Call the `convert_model` tool to convert a local model file. Use `.scng` for the binary container.
+Use `.scng.json` for the UTF-8 text. For example, these arguments write `sensor.scng` in the same folder.
+
+```json
+{"input_path":"sensor.scng.json"}
+```
+
+Give `output_path` to select another name or format. Use a new path for each file.
+For inline input, give the model JSON text in `source` and set `output_path`.
+The conversion uses no network service. A container with a binary payload stays in binary form.
+The tool refuses a text conversion that would lose the payload.
+
 ## Where the source goes
 
 - `mermaid` renders the source on your machine, with the sciengjs engine, and saves an SVG file. Class, state and sequence diagrams need no browser. Other diagram types need `SCIENG_BROWSER`. Add `--local` to make an HTML page that renders in your browser.
@@ -64,7 +78,8 @@ The plugin needs Node.js 24 or later. The engine declares Node.js 22 or later. T
 ## Limits
 
 - An inline `source` must fit in a request line of less than 10,485,760 bytes (10 MiB), not counting the line feed. The JSON escaping of the source counts in the line. A request line of 10,485,760 bytes or more, not counting the line feed, makes the server stop answering requests. The server writes `scieng-mcp: ReadBuffer exceeded maximum size of 10485760 bytes` to standard error. The process stays alive until the client closes standard input. The process then exits with code 0. The tool does not run.
-- An `input_path` file must be 512 KiB (524,288 bytes) or smaller. A larger file gives an error that starts with `input too large`.
+- The `convert_model` tool and binary inputs of `render` use the engine limit `maxSourceBytes` (10 MiB by default). The model tool counts inline text in UTF-8 bytes.
+- The other tools that use `input_path` have a file limit of 512 KiB (524,288 bytes). A larger file gives an error that starts with `input too large`.
 
 ## Third-party assets
 

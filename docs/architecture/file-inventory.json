@@ -1,24 +1,24 @@
 {
-  "totalFiles": 35,
+  "totalFiles": 40,
   "byDisposition": {
-    "reachable": 11,
+    "reachable": 14,
     "build-entry": 1,
     "test-only": 0,
     "orphan": 3,
-    "test": 17,
-    "tool": 3,
+    "test": 18,
+    "tool": 4,
     "config": 0,
     "bench": 0,
     "example": 0
   },
   "byArea": {
-    "src": 15,
-    "tools": 3,
-    "tests": 17
+    "src": 18,
+    "tools": 4,
+    "tests": 18
   },
   "byPackage": {
-    "(root)": 23,
-    "scieng-mcp": 12
+    "(root)": 26,
+    "scieng-mcp": 14
   },
   "files": [
     {
@@ -47,7 +47,7 @@
       "package": "(root)",
       "area": "tools",
       "disposition": "tool",
-      "loc": 116
+      "loc": 117
     },
     {
       "file": "scripts/smoke-handshake.mjs",
@@ -57,11 +57,25 @@
       "loc": 22
     },
     {
+      "file": "scripts/sync-model.mjs",
+      "package": "(root)",
+      "area": "tools",
+      "disposition": "tool",
+      "loc": 37
+    },
+    {
       "file": "smoke/render.smoke.ts",
       "package": "(root)",
       "area": "src",
       "disposition": "orphan",
       "loc": 67
+    },
+    {
+      "file": "src/convert-model.ts",
+      "package": "scieng-mcp",
+      "area": "src",
+      "disposition": "reachable",
+      "loc": 123
     },
     {
       "file": "src/engine-config.ts",
@@ -83,6 +97,13 @@
       "area": "src",
       "disposition": "build-entry",
       "loc": 34
+    },
+    {
+      "file": "src/model-worker.ts",
+      "package": "scieng-mcp",
+      "area": "src",
+      "disposition": "reachable",
+      "loc": 21
     },
     {
       "file": "src/ooxml-edit.ts",
@@ -145,14 +166,21 @@
       "package": "scieng-mcp",
       "area": "src",
       "disposition": "reachable",
-      "loc": 361
+      "loc": 378
     },
     {
       "file": "test/bundle-gate.test.ts",
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 328
+      "loc": 340
+    },
+    {
+      "file": "test/convert-model.test.ts",
+      "package": "(root)",
+      "area": "tests",
+      "disposition": "test",
+      "loc": 142
     },
     {
       "file": "test/docs-latex.test.ts",
@@ -201,7 +229,7 @@
       "package": "(root)",
       "area": "tests",
       "disposition": "test",
-      "loc": 185
+      "loc": 194
     },
     {
       "file": "test/render-any.test.ts",
@@ -265,6 +293,13 @@
       "area": "tests",
       "disposition": "test",
       "loc": 364
+    },
+    {
+      "file": "vendor/model-files.mjs",
+      "package": "(root)",
+      "area": "src",
+      "disposition": "reachable",
+      "loc": 1622
     }
   ],
   "skippedLinks": [],

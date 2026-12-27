@@ -3,6 +3,7 @@
     "entry": [],
     "plugin": [],
     "root": [],
-    "smoke": []
+    "smoke": [],
+    "vendor": []
   }
 }

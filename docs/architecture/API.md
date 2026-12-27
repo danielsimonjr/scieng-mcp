@@ -1,6 +1,6 @@
 # scieng-mcp API
 
-This document describes the public surface of the server. The surface holds seven MCP tools. Each tool has a name, arguments, a result and error results. The module exports are internal to the repository. The package exports nothing. [COMPONENTS.md](COMPONENTS.md) describes each module. [DATAFLOW.md](DATAFLOW.md) traces each call.
+This document describes the public surface of the server. The surface holds nine MCP tools. Each tool has a name, arguments, a result and error results. The module exports are internal to the repository. The package exports nothing. [COMPONENTS.md](COMPONENTS.md) describes each module. [DATAFLOW.md](DATAFLOW.md) traces each call.
 
 ## Transport
 
@@ -15,11 +15,18 @@ This document describes the public surface of the server. The surface holds seve
 |---|---|---|---|---|
 | `render_mermaid` | One SVG, PNG or PDF file | A source file, when `input_path` is given | None. The sciengjs engine renders on this machine. | Not read-only. Not destructive. |
 | `render` | One file of any type and format that the engine supports | A source file, when `input_path` is given | None. The sciengjs engine renders on this machine. | Not read-only. Not destructive. |
+| `convert_model` | One new model file | A model file or inline JSON | None | Writes a new file only. |
+| `html_to_markdown` | Markdown and assets | HTML source or file | Local engine | Writes new files. |
 | `render_dot` | One SVG or PNG file | A source file, when `input_path` is given | None | Not read-only. Not destructive. |
 | `render_latex` | One file: SVG, PNG or PDF | A source file, when `input_path` is given | The sciengjs engine, on this machine | Not read-only. Not destructive. |
 | `render_html` | One HTML file | None | None | Not read-only. Not destructive. |
 | `ooxml_replace` | `word/document.xml`, in place | `word/document.xml` | None | Not read-only. Destructive. |
 | `capabilities` | Nothing | Nothing | None | Read-only. Not destructive. |
+
+### Model files
+
+See the [convert_model specification](../scng-files.md) for the arguments, output names, media types, limits and errors.
+The tool operates on a file in memory and returns the path and metadata of a new file.
 
 ### Arguments of the render tools
 
@@ -144,7 +151,7 @@ Each table lists every export of a module in `src/`. The modules export 30 decla
 | `ToolHandler` | Type | `(raw: unknown) => Promise<string>` | The handler of one tool. The handler returns the JSON text of the result. |
 | `ToolResult` | Interface | `{ content, isError? }` | The MCP result of a tool call. |
 | `dispatchTool` | Function | `(handlers, name, args) => Promise<ToolResult>` | Runs the named handler and returns the MCP result. |
-| `TOOLS` | Constant | `Tool[]` | The eight tool definitions. |
+| `TOOLS` | Constant | `Tool[]` | The nine tool definitions. |
 | `makeHandlers` | Function | `() => Record<string, ToolHandler>` | Returns one handler for each tool name. |
 
 ### src/render-lib.ts
@@ -253,7 +260,7 @@ Regenerate: `repo-tools map . --out=docs/architecture` · Check: `repo-tools che
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 35 | dependency-graph.json |
-| totalExports | 113 | dependency-graph.json |
+| totalSourceFiles | 40 | dependency-graph.json |
+| totalExports | 119 | dependency-graph.json |
 
 The census counts 80 exports. Thirty are in `src/`. The other 50 are in two reference files of the skill, which the server does not load.

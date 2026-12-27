@@ -4,6 +4,7 @@ import { RENDER_ERROR_CODES, INPUT_TYPES, OUTPUT_FORMATS, BINARY_INPUT_TYPES, lo
 import { readInput, readInputBytes, deriveOutputPath, writeOutput } from "./render-lib.ts";
 import { renderMermaidSource, MERMAID_FORMATS } from "./render-mermaid.ts";
 import { renderAny, renderPlotSvg } from "./render-any.ts";
+import { convertModel } from "./convert-model.ts";
 import { renderDotSource } from "./render-dot.ts";
 import { engineConfig, engineVersion } from "./engine-config.ts";
 import { RENDER_OPTIONS, RENDER_OPTIONS_SCHEMA, toolOptionProperties, toolOptionValidators, engineOptionsOf, withRouteAccess } from "./engine-options.ts";
@@ -87,7 +88,7 @@ const renderIo = {
   input_path: { type: "string" as const, description: INPUT_DESC },
   output_path: { type: "string" as const, description: OUTPUT_DESC },
 };
-/** The eight MCP tools. Each entry holds the name, the description, the annotations and the input schema. */
+/** The nine MCP tools. Each entry holds the name, the description, the annotations and the input schema. */
 export const TOOLS: Tool[] = [
   {
     name: "render_mermaid",
@@ -112,6 +113,21 @@ export const TOOLS: Tool[] = [
         options: RENDER_OPTIONS_SCHEMA,
       },
       required: ["type", "format"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "convert_model",
+    description: "Convert a Scieng Universal Model locally between .scng (binary) and .scng.json (UTF-8 JSON). Give exactly one of input_path or source. Inline JSON requires output_path. A file defaults to the other format in the same folder. The tool writes a new file only and returns {path, bytes, format, mime, warnings}.",
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    inputSchema: {
+      type: "object",
+      properties: {
+        source: { type: "string", minLength: 1, description: "Inline Scieng model JSON text." },
+        input_path: { type: "string", minLength: 1, description: "Path to a .scng or .scng.json file." },
+        output_path: { type: "string", minLength: 1, description: "New file path. Its extension selects the output format." },
+        format: { type: "string", enum: ["scng", "model"], description: "scng for .scng or model for .scng.json. Must agree with output_path." },
+      },
       additionalProperties: false,
     },
   },
@@ -329,6 +345,7 @@ export function makeHandlers(): Record<string, ToolHandler> {
       const { code, out } = resolveRenderIo(raw, RenderAnyExtra, `.${format}`);
       return JSON.stringify(await renderAny(pre.type, format, code, out, options));
     },
+    convert_model: async (raw) => JSON.stringify(await convertModel(raw)),
     render_dot: sourceRenderHandler(DotFormat, renderDotSource, "render_dot"),
     capabilities: async (raw) => {
       NoArgs.parse(raw ?? {});

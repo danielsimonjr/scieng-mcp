@@ -4,7 +4,10 @@
 
 The server turns source text into files. An MCP client starts the server as a child process. The client sends one JSON request for each tool call. The server runs the requested renderer or edit, writes its output file, and returns the path and the byte count of that file.
 
-Four tools render diagram or formula source. Three of them draw on the local machine, through the sciengjs engine: render_mermaid, render and render_dot. The fourth, render_latex, sends the source to a public rendering service. One tool builds one HTML page from typed blocks. One tool edits the text of an unpacked Word document in place. A seventh tool reports the render pairs of the local engine. The server keeps no state between calls.
+Four tools render source through the local engine. Other tools build an HTML page, convert HTML to Markdown,
+edit an unpacked Word document and report the render pairs.
+The ninth tool converts [Scieng Universal Model files](../scng-files.md) locally.
+The model worker runs separately from the render worker. The server keeps no state between calls.
 
 ## System context
 
@@ -194,6 +197,6 @@ Regenerate: `repo-tools map . --out=docs/architecture` · Check: `repo-tools che
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 35 | dependency-graph.json |
+| totalSourceFiles | 40 | dependency-graph.json |
 | runtimeCircularDeps | 0 | dependency-graph.json |
 | typeOnlyCircularDeps | 0 | dependency-graph.json |

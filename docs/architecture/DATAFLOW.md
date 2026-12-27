@@ -32,6 +32,13 @@ This document traces one tool call from the request to the result. This document
 2. `renderAny` calls `render` of the engine, with `options` when they are given.
 3. `writeOutput` writes the bytes as above. The result holds the engine `mime` and `backend`.
 
+### convert_model
+
+1. The server checks the source arguments and resolves the two file extensions.
+2. The server checks the input byte count. A worker validates and converts the model.
+3. The server writes a new file and returns its path, size, format, media type and warnings.
+   See the [tool specification](../scng-files.md).
+
 ### render_dot
 
 1. The handler reads `format`. The value is `svg` or `png`. The default is `svg`. Another value fails the call.
@@ -115,6 +122,7 @@ No other tool sends a request. The browser requests the pinned files of a genera
 |---|---|---|
 | `render_mermaid` | `input_path`, at most 524288 bytes | `output_path`, through `<output_path>.tmp` |
 | `render` | `input_path`, at most 524288 bytes | `output_path`, through `<output_path>.tmp` |
+| `convert_model` | Local model file or inline JSON up to `maxSourceBytes` | A new file through a temporary file in the same folder |
 | `render_dot` | `input_path`, at most 524288 bytes | `output_path`, through `<output_path>.tmp` |
 | `render_latex` | `input_path`, at most 524288 bytes | `output_path`, through `<output_path>.tmp` |
 | `render_html` | None | `output_path`, through `<output_path>.tmp` |
@@ -135,5 +143,5 @@ Regenerate: `repo-tools map . --out=docs/architecture` · Check: `repo-tools che
 
 | Claim | Value | Source |
 |---|---|---|
-| totalSourceFiles | 35 | dependency-graph.json |
+| totalSourceFiles | 40 | dependency-graph.json |
 | runtimeCircularDeps | 0 | dependency-graph.json |

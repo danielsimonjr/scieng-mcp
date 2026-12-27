@@ -4,12 +4,13 @@ Rules for an agent that works on this repository. `CLAUDE.md` loads this file.
 
 ## What this repository is
 
-scieng-mcp is an MCP server over stdio and a Claude Code plugin. The server has eight tools:
+scieng-mcp is an MCP server over stdio and a Claude Code plugin. The server has nine tools.
 
 | Tool | Job |
 |---|---|
 | `render_mermaid` | Mermaid source to an SVG, PNG or PDF file, drawn on this machine by the sciengjs engine |
 | `render` | any input type and output format of the sciengjs engine, drawn on this machine, with the engine options and error codes |
+| `convert_model` | Local conversion of Scieng Universal Model files between `.scng` and `.scng.json` |
 | `render_dot` | Graphviz DOT source to an SVG or PNG file, drawn on this machine by the sciengjs engine |
 | `render_latex` | LaTeX math to an SVG, PNG or PDF file, drawn on this machine by the sciengjs engine |
 | `render_html` | typed blocks to one self-contained HTML page with pinned CDN imports |

@@ -97,7 +97,7 @@ async function callTool(s: ReturnType<typeof session>, id: number, name: string,
 }
 
 test("the bundle holds the worker entry, the two backends and the assets beside index.mjs", () => {
-  for (const f of ["index.mjs", "entry.mjs", join("graph", "backend-svg.mjs"), join("graph", "backend-png.mjs")]) {
+  for (const f of ["index.mjs", "entry.mjs", "model-worker.mjs", join("graph", "backend-svg.mjs"), join("graph", "backend-png.mjs")]) {
     assert.ok(existsSync(join(BUNDLE, f)), `plugin/bundle/${f} is missing`);
   }
   assert.ok(existsSync(join(BUNDLE, "assets", "fonts", "LiberationSerif-Regular.ttf")), "the bundled font is missing");
@@ -118,7 +118,7 @@ test("every import of the bundle, static or dynamic, names a builtin or a file o
   assert.ok(seen > 0, "the scan found no import in the bundle, so it proves nothing");
 });
 
-test("render_dot and capabilities run from the built bundle, offline, with no node_modules", { timeout: TEST_TIMEOUT_MS }, async (t) => {
+test("render_dot, convert_model and capabilities run from the built bundle, offline, with no node_modules", { timeout: TEST_TIMEOUT_MS }, async (t) => {
   const root = mkdtempSync(join(tmpdir(), "bundle-gate-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = join(root, "fresh");
@@ -152,6 +152,18 @@ test("render_dot and capabilities run from the built bundle, offline, with no no
     assert.equal(caps.engine_version, engineMeta.version, "the bundle reports another engine version than the package it bundles");
     const htmlMd = caps.capabilities.find((c: { type: string; format: string }) => c.type === "html" && c.format === "md");
     assert.deepEqual(htmlMd?.routes?.find((r: { route: string }) => r.route === "browser")?.via, { tool: "html_to_markdown", argument: "browser" });
+
+    // The model worker and the codec must ship in the plugin, independent of node_modules.
+    const model = { scieng: { version: "0.1", minVersion: "0.1" }, root: { type: "core:comment", props: { text: "Ω" } } };
+    const binary = await callTool(s, 301, "convert_model", {
+      source: JSON.stringify(model), output_path: join(dir, "sample.scng"),
+    });
+    assert.equal(binary.format, "scng");
+    assert.equal(readFileSync(binary.path).subarray(0, 8).toString("hex"), "8953434e470d0a1a");
+    const text = await callTool(s, 302, "convert_model", { input_path: binary.path });
+    assert.equal(text.path, join(dir, "sample.scng.json"));
+    assert.equal(text.format, "model");
+    assert.deepEqual(JSON.parse(readFileSync(text.path, "utf8")), model);
 
     const svgPath = join(dir, "g.svg");
     await callTool(s, 3, "render_dot", { source: "digraph { a -> b }", output_path: svgPath });

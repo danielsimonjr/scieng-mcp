@@ -44,6 +44,7 @@ const { metafile } = await build({
     index: join(ROOT, "src", "index.ts"),
     entry: join(engineDist, "worker", "entry.js"),
     ...backendEntries,
+    "model-worker": join(ROOT, "src", "model-worker.ts"),
   },
   bundle: true,
   splitting: true,

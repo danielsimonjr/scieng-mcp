@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-27
+
+### Added
+
+- The `convert_model` tool checks Scieng Universal Model files and converts between `.scng` and `.scng.json` on this machine. The tool accepts inline model JSON or a local file. The tool creates a new file and preserves existing files.
+
 ## [1.2.1] - 2026-12-23
 
 ### Added
