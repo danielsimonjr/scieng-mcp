@@ -90,7 +90,7 @@ The bundled engine assets keep the licence of their own projects. The Third-part
 
 ## Documentation
 
-The architecture documents are in `docs/architecture/`. Each of the five hand-written documents ends with a `## Verification` block. The `repo-tools check` command compares the numbers in that block with the code.
+The documentation index is [docs/README.md](docs/README.md). The architecture documents are in `docs/architecture/`. Each of the five hand-written documents ends with a `## Verification` block. The `repo-tools check` command compares the numbers in that block with the code.
 
 | Document | Content |
 |---|---|
